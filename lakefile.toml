@@ -1,0 +1,14 @@
+name = "provably-harmless"
+defaultTargets = ["Door"]
+
+[[lean_lib]]
+name = "ProvablyHarmless"
+
+[[input_file]]
+name = "policy"
+path = "Door.md"
+text = true
+
+[[lean_lib]]
+name = "Door"
+needs = ["policy"]
