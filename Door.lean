@@ -42,6 +42,8 @@ run_cmd markdown "Door.md" "Single-use passes" do
     [("Entry authorized", ← `(.authorized)), ("Entry denied", ← `(.denied)), ("Pass revoked", ← `(.revoke))]
     [("Open the door", ← `(()))]
   let rules := (← get).rules
+  let rows := rules.toList.map fun r => (r.loc, [r.state, r.event, r.next, r.action])
+  emit (← `(def $(Lean.mkIdent `transitionsTable) : List (String × List String) := $(Lean.quote rows)))
   let twice ← (shortest rules "Valid" 1).mapM (fun path => witness path)
   guarantees [
     ("A pass opens the door at most once", `oneEntry,

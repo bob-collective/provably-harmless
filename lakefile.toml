@@ -12,3 +12,7 @@ text = true
 [[lean_lib]]
 name = "Door"
 needs = ["policy"]
+
+[[lean_exe]]
+name = "check-door"
+root = "CheckDoor"

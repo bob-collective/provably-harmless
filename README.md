@@ -36,6 +36,20 @@ Read [Door.md](Door.md) from top to bottom. You don't need to read Lean.
 - **State transitions** say what happens to the pass and the door. An event without a row does nothing. Two rows for the same state and event are an error.
 - **Guarantees** say what must always be true. They include a promise to let eligible people in. Otherwise a permanently locked door would pass the safety checks.
 
+## Does the database still match?
+
+A proof can pass on Monday and an administrator can edit a rule on Tuesday. The optional [PostgreSQL check](CheckDoor.lean) compares a live snapshot with the **explicit rows** Lean read from `Door.md`. It doesn't connect to a database during `lake build`.
+
+With `psql` installed, point a [PostgreSQL service](https://www.postgresql.org/docs/current/libpq-pgservice.html) named `door_reader` at a database where the role can only read `public.door_transitions`. Its text columns are `current_state`, `event`, `next_state` and `action`, in the same vocabulary as the Markdown.
+
+```sh
+PGSERVICE=door_reader lake exe check-door
+```
+
+The order of the rows doesn't matter. The checker exits with `0` for a match, `1` for different rows and `2` if it can't read a complete snapshot. It rejects extra, missing, changed and repeated rows. It points to the affected Markdown lines without printing database contents. A refused read or a row security policy that would filter the result is not a match.
+
+The result describes one read-only snapshot. On a standby it also shows the primary's timestamp for the last replayed transaction, when available. That isn't a measure of lag. A match doesn't rule out edits between checks or a server that misrepresents its data.
+
 ## What the proof covers
 
 [The reader](ProvablyHarmless.lean) translates the Markdown into the rules Lean checks. [The door example](Door.lean) gives each phrase its meaning and proves the guarantees. The single-use proof covers **every finite sequence of events**, not just the two visits above.
