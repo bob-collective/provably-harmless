@@ -19,6 +19,6 @@ All other events leave the state unchanged and perform no action.
 ## Guarantees
 
 - A pass opens the door at most once.
-- A revoked pass never opens the door.
+- Revoking a valid pass marks it revoked and keeps the door closed from then on.
 - An unsigned pass never opens the door.
 - A valid signed pass opens the door for staff and escorted visitors.

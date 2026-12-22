@@ -4,10 +4,19 @@ namespace ProvablyHarmless
 
 open Lean Elab Command
 
+structure Rule where
+  loc : String
+  state : String
+  event : String
+  next : String
+  action : String
+  input : Term
+
 structure Source where
   file : String
   lines : Array String
   pos : Nat := 0
+  rules : Array Rule := #[]
 
 abbrev Spec := StateT Source CommandElabM
 
@@ -116,11 +125,14 @@ def transitions (name : Name) (type : Term) (states events actions : Words) : Sp
   heading "State transitions"
   let rows ← table ["Current state", "Event", "Next state", "Action"] 2 fun cells => do
     let [s, e, n, a] := cells | failAt "expected a transition"
-    let patterns := #[← resolve states s, ← resolve events e]
+    let src ← get
+    let rule : Rule := ⟨s!"{src.file}:{src.pos + 1}", s, e, n, a, ← resolve events e⟩
     let output ← if a == "None" then `(none) else `(some $(← resolve actions a))
-    return (patterns, ← `(($(← resolve states n), $output)))
+    return (rule, #[← resolve states s, rule.input], ← `(($(← resolve states n), $output)))
   paragraph "All other events leave the state unchanged and perform no action."
-  let (pats, results) := rows.unzip
+  let (rules, branches) := rows.unzip
+  modify fun s => { s with rules }
+  let (pats, results) := branches.unzip
   let id := mkIdent name
   emit (← `(def $id : $type := fun state event =>
     match state, event with
@@ -128,13 +140,40 @@ def transitions (name : Name) (type : Term) (states events actions : Words) : Sp
     | _, _ => (state, none)))
   return id
 
+def shortest (rules : Array Rule) (start : String) (limit : Nat) : Option (List Rule) := Id.run do
+  let mut queue := #[(start, limit, ([] : List Rule))]
+  let mut i := 0
+  while h : i < queue.size do
+    let (state, remaining, path) := queue[i]
+    i := i + 1
+    for row in rules do
+      if row.state != state then continue
+      let cost := (row.action != "None").toNat
+      if cost > remaining then return some (row :: path).reverse
+      let next := (row.next, remaining - cost)
+      unless queue.any (fun (s, n, _) => s == next.1 && n == next.2) do
+        queue := queue.push (next.1, next.2, row :: path)
+  return none
+
+structure Witness where
+  input : Term
+  trace : String
+
+private def refutes (statement : Term) (w : Witness) : CommandElabM Bool := liftTermElabM do
+  let .forallE _ type body _ ← Term.elabTermAndSynthesize statement (some (mkSort .zero))
+    | throwError "expected a universal guarantee"
+  let input ← Term.elabTermAndSynthesize w.input (some type)
+  let holds ← Meta.mkDecide (body.instantiate1 input)
+  return !(← Meta.reduceEval (α := Bool) holds)
+
 elab "proving " label:str " => " proof:tacticSeq : tactic => do
   try Tactic.withoutRecover (Tactic.evalTactic proof)
   catch err => throwError "{label.getString}\n{err.toMessageData}"
   let goals ← Tactic.getUnsolvedGoals
   unless goals.isEmpty do throwError "{label.getString}\n{goalsToMessageData goals}"
 
-def guarantees (claims : List (String × Name × Term × TSyntax `tactic)) : Spec Unit := do
+def guarantees (claims : List (String × Name × Term × TSyntax `tactic))
+    (examples : List (Name × Option Witness) := []) : Spec Unit := do
   heading "Guarantees"
   let locations ← bullets fun text => do
     discard <| resolve claims text
@@ -143,6 +182,9 @@ def guarantees (claims : List (String × Name × Term × TSyntax `tactic)) : Spe
   let byText := locations.toList
   for (text, name, statement, proof) in claims do
     let some loc := byText.lookup text | failAt s!"missing guarantee: {text}."
+    if let some w := (examples.lookup name).join then
+      if ← liftM (refutes statement w) then
+        throwError "{loc}: broken guarantee: {text}.\n{w.trace}"
     let label := quote s!"{loc}: could not prove: {text}."
     emit (← `(theorem $(mkIdent name) : $statement := by proving $label => $proof:tactic))
 

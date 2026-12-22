@@ -1,66 +1,47 @@
 # Provably Harmless
 
-**Write the rules in Markdown. Prove what they allow.**
+**Can two people get in with one single-use pass?**
 
-[Read the specification](Door.md) · [Run the proof](#quickstart) · [How it works](#how-it-works) · [Limitations](#limitations)
-
-A single-use pass opens a door. Someone changes one word in the specification:
+A visitor walks in and hands their pass to a friend. The door has to remember that the first visitor used it. In [the rules](Door.md), that comes down to one word:
 
 ```diff
 -| Valid | Entry authorized | Spent | Open the door |
 +| Valid | Entry authorized | Valid | Open the door |
 ```
 
-The first visitor gets in either way. The difference is what happens when they hand the pass to the next person.
+Make that change and `lake build` shows how to get in twice:
 
-Provably Harmless rejects the change. The rule *a pass opens the door at most once* no longer holds.
-
-## Quickstart
-
-Install [Lean via elan](https://lean-lang.org/install/). From this directory, run:
-
-```sh
-lake build
+```text
+Door.md:21: broken guarantee: A pass opens the door at most once.
+1. An eligible visitor presents the pass. The door opens. Pass: Valid → Valid. (Door.md:14)
+2. Another eligible visitor uses the same pass. The door opens. Pass: Valid → Valid. (Door.md:14)
 ```
 
-Lake uses the pinned Lean toolchain. There are no third-party packages or solver services.
+Both steps point to the same row. The problem isn't who got in. It's what the door forgot.
 
-1. Open [Door.md](Door.md). That's the entire specification a reviewer needs to read.
-2. In the first row, change the **next state** from **Spent** to **Valid**. Save it and run `lake build` again.
-3. Look for the failed guarantee in the output:
+## Try it
 
-   > Door.md:21: could not prove: A pass opens the door at most once.
+1. Install [Lean via elan](https://lean-lang.org/install/). Run `lake build` in this directory. The original rules pass.
+2. In [Door.md](Door.md), change **Spent** to **Valid** in the first row. Save and run `lake build` again.
+3. Put **Spent** back. In the next row, change the next state from **Revoked** to **Valid**. Rebuild. This time someone revokes the pass and a visitor still gets in.
+4. Restore **Revoked** and rebuild. All four guarantees pass again.
 
-4. Restore **Spent** and rebuild. The build succeeds.
+Lake uses the pinned toolchain and tracks the Markdown file. No other packages or services are required.
 
-## Reading a specification
+## What to review
 
-**Who gets in?** All the bullets must hold. An **Either** bullet needs one or both alternatives. An **If** bullet adds a requirement only when its condition holds.
+Read [Door.md](Door.md) from top to bottom. You don't need to read Lean.
 
-- The pass is signed.
-- Either the holder is on staff or the holder has an escort.
+- **Entry** decides who qualifies. Every bullet must hold. **Either** means one or both. **If** adds a requirement only when its condition holds.
+- **State transitions** say what happens to the pass and the door. An event without a row does nothing. Two rows for the same state and event are an error.
+- **Guarantees** say what must always be true. They include a promise to let eligible people in. Otherwise a permanently locked door would pass the safety checks.
 
-**What happens next?** Each row names one event in one state. No row wins by priority. A second row for the same pair is an error. An unlisted event leaves the state alone and does nothing.
+## What the proof covers
 
-| Current state | Event | Next state | Action |
-| --- | --- | --- | --- |
-| Valid | Entry authorized | Spent | Open the door |
-| Valid | Pass revoked | Revoked | None |
+[The reader](ProvablyHarmless.lean) translates the Markdown into the rules Lean checks. [The door example](Door.lean) gives each phrase its meaning and proves the guarantees. The single-use proof covers **every finite sequence of events**, not just the two visits above.
 
-**What must stay true?** The guarantees cover both safety and useful behavior. A door that never opens would satisfy the single-use rule. It would fail the guarantee that eligible visitors get in.
+For single use and revocation, the reader tries the shortest paths first. It reports a broken guarantee only if Lean evaluates that very guarantee to false for the example. **Could not prove** means something different: the proof failed, but the checker hasn't shown a way to break the rule.
 
-## How it works
-
-The Markdown is the input, not a report. [The reader](ProvablyHarmless.lean) translates a small, deliberately strict subset of Markdown into typed Lean definitions and proof obligations. Lean checks the proofs. The single-use proof covers every finite sequence of events, not just a collection of examples.
-
-A reviewer edits the Markdown. An engineer defines the vocabulary, connects it to the system and proves the guarantees. [Door.lean](Door.lean) is the complete example of that binding. [Lake](lakefile.toml) tracks the Markdown as a build input.
-
-Unknown phrases, extra prose, malformed tables, duplicate transitions and missing guarantees stop the build. There is no language model in the verification path.
-
-## Limitations
-
-This is a research prototype. It understands a controlled vocabulary, not arbitrary English. A new concept needs a new binding. Review that binding as carefully as the rules.
-
-The example proves properties of a model. It says nothing about a particular lock, signature verifier or application until someone also proves that implementation follows the model.
+This is a research prototype. It accepts a small vocabulary, not arbitrary English. Unknown phrases, malformed tables and missing guarantees stop the build. Engineers need to review the meaning assigned to each phrase. Proving the model doesn't prove that a real lock, app or signature reader follows it.
 
 *Because mostly harmless isn't a specification.*

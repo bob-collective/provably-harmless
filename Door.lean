@@ -4,10 +4,34 @@ open ProvablyHarmless
 namespace Door
 
 inductive Pass where | valid | revoked | spent
+  deriving DecidableEq
 
 inductive Event where | authorized | denied | revoke
 
 def present (allowed : Bool) := if allowed then Event.authorized else .denied
+
+private def witness (events : List Rule) (before : List Rule := []) : Spec Witness := do
+  let inputs := events.toArray.map (·.input)
+  let mut steps := #[]
+  let mut presented := false
+  for row in before ++ events do
+    let event := match row.event with
+      | "Entry authorized" => if presented then "Another eligible visitor uses the same pass."
+        else "An eligible visitor presents the pass."
+      | "Entry denied" => "Entry is denied."
+      | _ => "Someone revokes the pass."
+    presented := presented || row.event == "Entry authorized"
+    let effect := if row.action == "None" then "The door stays closed." else "The door opens."
+    steps := steps.push s!"{steps.size + 1}. {event} {effect} Pass: {row.state} → {row.next}. ({row.loc})"
+  return ⟨← `([$inputs,*]), "\n".intercalate steps.toList⟩
+
+private def revokedExample (rules : Array Rule) : Spec (Option Witness) := do
+  let revoke ← match rules.find? (fun r => r.state == "Valid" && r.event == "Pass revoked") with
+    | some row => pure row
+    | none => pure ⟨"default rule", "Valid", "Pass revoked", "Valid", "None", ← `(.revoke)⟩
+  let later := if revoke.action == "None" then shortest rules revoke.next 0 else some []
+  if later.isNone && revoke.next == "Revoked" then return none
+  return some (← witness (later.getD []) [revoke])
 
 run_cmd markdown "Door.md" "Single-use passes" do
   let grant ← authorization "Entry" `mayEnter [
@@ -17,6 +41,8 @@ run_cmd markdown "Door.md" "Single-use passes" do
     [("Valid", ← `(.valid)), ("Revoked", ← `(.revoked)), ("Spent", ← `(.spent))]
     [("Entry authorized", ← `(.authorized)), ("Entry denied", ← `(.denied)), ("Pass revoked", ← `(.revoke))]
     [("Open the door", ← `(()))]
+  let rules := (← get).rules
+  let twice ← (shortest rules "Valid" 1).mapM (fun path => witness path)
   guarantees [
     ("A pass opens the door at most once", `oneEntry,
       ← `(∀ events, (run $step .valid events).2 ≤ 1),
@@ -25,11 +51,12 @@ run_cmd markdown "Door.md" "Single-use passes" do
         refine atMostOnce $step (fun s => s matches .spent) ?_ .valid events
         intro s e
         cases s <;> cases e <;> decide))),
-    ("A revoked pass never opens the door", `revoked,
-      ← `(∀ events, (run $step .revoked events).2 = 0 ∧ $step .valid .revoke = (.revoked, none)),
+    ("Revoking a valid pass marks it revoked and keeps the door closed from then on", `revoked,
+      ← `(∀ events, (run $step .valid (.revoke :: events)).2 = 0 ∧ $step .valid .revoke = (.revoked, none)),
       ← `(tactic| (
         intro events
         refine ⟨?_, rfl⟩
+        change (run $step .revoked events).2 = 0
         induction events with
         | nil => rfl
         | cons e _ ih => cases e <;> exact ih))),
@@ -39,5 +66,6 @@ run_cmd markdown "Door.md" "Single-use passes" do
     ("A valid signed pass opens the door for staff and escorted visitors", `admits,
       ← `(∀ staff escorted, ($step .valid (present ($grant true staff escorted))).2.isSome = (staff || escorted)),
       ← `(tactic| (intro staff escorted; cases staff <;> cases escorted <;> rfl)))]
+    [(`oneEntry, twice), (`revoked, ← revokedExample rules)]
 
 end Door
