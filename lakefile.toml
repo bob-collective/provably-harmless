@@ -16,3 +16,7 @@ needs = ["policy"]
 [[lean_exe]]
 name = "check-door"
 root = "CheckDoor"
+
+[[lean_exe]]
+name = "play"
+root = "Play"

@@ -19,14 +19,36 @@ Door.md:21: broken guarantee: A pass opens the door at most once.
 
 Both steps point to the same row. The problem isn't who got in. It's what the door forgot.
 
-## Try it
+## Try the door
 
-1. Install [Lean via elan](https://lean-lang.org/install/). Run `lake build` in this directory. The original rules pass.
-2. In [Door.md](Door.md), change **Spent** to **Valid** in the first row. Save and run `lake build` again.
-3. Put **Spent** back. In the next row, change the next state from **Revoked** to **Valid**. Rebuild. This time someone revokes the pass and a visitor still gets in.
-4. Restore **Revoked** and rebuild. All four guarantees pass again.
+Install [Lean via elan](https://lean-lang.org/install/) and run this in the repository:
 
-Lake uses the pinned toolchain and tracks the Markdown file. No other packages or services are required.
+```sh
+lake exe play escorted staff
+```
+
+```text
+Escorted visitor: door opens (Valid → Spent)
+Staff member: door stays closed (Spent → Spent)
+```
+
+Each run starts with one valid pass. Try `lake exe play alone unsigned revoke escorted`. Mix the five moves in any order: `escorted`, `staff`, `alone` (a visitor without an escort), `unsigned` (a staff member with no signature on the pass) and `revoke`.
+
+[The player](Play.lean) runs the entry decision and state transitions Lean proves, not a second copy of the rules. The people and signatures are fictional inputs. Lake tracks the Markdown and checks it before playing. No other packages or services are required.
+
+## Break a rule
+
+1. In [Door.md](Door.md), change **Spent** to **Valid** in the first row. Save and run `lake build` to see the two visits above.
+2. Put **Spent** back. In the next row, change the next state from **Revoked** to **Valid**. Rebuild. This time someone revokes the pass and a visitor still gets in.
+3. Restore **Revoked** and rebuild. All five guarantees pass again.
+
+What if a stranger can **use up your pass without getting in**? Add this row to the table and try `lake exe play alone staff`:
+
+```text
+| Valid | Entry denied | Spent | None |
+```
+
+The door never opens twice, but the staff member loses their turn. That's why a rejected visit must leave the pass alone. Lean rejects this change before the player starts. Remove the row to play again.
 
 ## What to review
 
@@ -54,7 +76,7 @@ The result describes one read-only snapshot. On a standby it also shows the prim
 
 [The reader](ProvablyHarmless.lean) translates the Markdown into the rules Lean checks. [The door example](Door.lean) gives each phrase its meaning and proves the guarantees. The single-use proof covers **every finite sequence of events**, not just the two visits above.
 
-For single use and revocation, the reader tries the shortest paths first. It reports a broken guarantee only if Lean evaluates that very guarantee to false for the example. **Could not prove** means something different: the proof failed, but the checker hasn't shown a way to break the rule.
+For single use and revocation, the reader tries the shortest paths first. For a rejected visit, one row can show the problem. It reports a broken guarantee only if Lean evaluates that very guarantee to false for the example. **Could not prove** means something different: the proof failed, but the checker hasn't shown a way to break the rule.
 
 This is a research prototype. It accepts a small vocabulary, not arbitrary English. Unknown phrases, malformed tables and missing guarantees stop the build. Engineers need to review the meaning assigned to each phrase. Proving the model doesn't prove that a real lock, app or signature reader follows it.
 

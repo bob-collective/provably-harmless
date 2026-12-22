@@ -10,6 +10,10 @@ inductive Event where | authorized | denied | revoke
 
 def present (allowed : Bool) := if allowed then Event.authorized else .denied
 
+private def outcome (row : Rule) : String :=
+  let effect := if row.action == "None" then "The door stays closed." else "The door opens."
+  s!"{effect} Pass: {row.state} → {row.next}. ({row.loc})"
+
 private def witness (events : List Rule) (before : List Rule := []) : Spec Witness := do
   let inputs := events.toArray.map (·.input)
   let mut steps := #[]
@@ -21,8 +25,7 @@ private def witness (events : List Rule) (before : List Rule := []) : Spec Witne
       | "Entry denied" => "Entry is denied."
       | _ => "Someone revokes the pass."
     presented := presented || row.event == "Entry authorized"
-    let effect := if row.action == "None" then "The door stays closed." else "The door opens."
-    steps := steps.push s!"{steps.size + 1}. {event} {effect} Pass: {row.state} → {row.next}. ({row.loc})"
+    steps := steps.push s!"{steps.size + 1}. {event} {outcome row}"
   return ⟨← `([$inputs,*]), "\n".intercalate steps.toList⟩
 
 private def revokedExample (rules : Array Rule) : Spec (Option Witness) := do
@@ -37,15 +40,21 @@ run_cmd markdown "Door.md" "Single-use passes" do
   let grant ← authorization "Entry" `mayEnter [
     ("the pass is signed", `signed), ("the holder is on staff", `staff),
     ("the holder has an escort", `escorted)]
-  let step ← transitions `step (← `(Machine Pass Event Unit))
-    [("Valid", ← `(.valid)), ("Revoked", ← `(.revoked)), ("Spent", ← `(.spent))]
+  let states : Words := [("Valid", ← `(.valid)), ("Revoked", ← `(.revoked)), ("Spent", ← `(.spent))]
+  let step ← transitions `step (← `(Machine Pass Event Unit)) states
     [("Entry authorized", ← `(.authorized)), ("Entry denied", ← `(.denied)), ("Pass revoked", ← `(.revoke))]
     [("Open the door", ← `(()))]
   let rules := (← get).rules
   let rows := rules.toList.map fun r => (r.loc, [r.state, r.event, r.next, r.action])
   emit (← `(def $(Lean.mkIdent `transitionsTable) : List (String × List String) := $(Lean.quote rows)))
   let twice ← (shortest rules "Valid" 1).mapM (fun path => witness path)
+  let denied ← (rules.find? fun r =>
+    r.event == "Entry denied" && (r.next != r.state || r.action != "None")).mapM fun row => do
+      return Witness.mk (← resolve states row.state) s!"The visitor fails the entry check. {outcome row}"
   guarantees [
+    ("If the entry check rejects a visitor, the door stays closed and the pass stays unchanged", `denied,
+      ← `(∀ pass, $step pass .denied = (pass, none)),
+      ← `(tactic| (intro pass; cases pass <;> rfl))),
     ("A pass opens the door at most once", `oneEntry,
       ← `(∀ events, (run $step .valid events).2 ≤ 1),
       ← `(tactic| (
@@ -68,6 +77,6 @@ run_cmd markdown "Door.md" "Single-use passes" do
     ("A valid signed pass opens the door for staff and escorted visitors", `admits,
       ← `(∀ staff escorted, ($step .valid (present ($grant true staff escorted))).2.isSome = (staff || escorted)),
       ← `(tactic| (intro staff escorted; cases staff <;> cases escorted <;> rfl)))]
-    [(`oneEntry, twice), (`revoked, ← revokedExample rules)]
+    [(`denied, denied), (`oneEntry, twice), (`revoked, ← revokedExample rules)]
 
 end Door

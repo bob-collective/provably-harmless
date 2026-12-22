@@ -22,3 +22,4 @@ All other events leave the state unchanged and perform no action.
 - Revoking a valid pass marks it revoked and keeps the door closed from then on.
 - An unsigned pass never opens the door.
 - A valid signed pass opens the door for staff and escorted visitors.
+- If the entry check rejects a visitor, the door stays closed and the pass stays unchanged.
