@@ -1,6 +1,27 @@
 # Provably Harmless
 
-**Can two people get in with one single-use pass?**
+**The restaurant can prove it never delivers two pizzas. It can prove it never pays two refunds. Can you eat for free?**
+
+## The Galactic Bureau of Technical Correctness
+
+Four small paper puzzles. Find a loophole, change one sentence and see what happens to your own moves. Then try to break the new rule. A proof can be perfectly correct and still leave a restaurant out of pocket.
+
+| Case | Your job |
+| --- | --- |
+| The Restaurant at the End of Tuesday | Arrange four slips to get the pizza and your money back. |
+| The Bank of Improbable Wealth | Start with 42 credits. Find the forty-third. |
+| The Department of Planetary Demolition | Fill a three-signature permit without bothering a second person. |
+| The Infinite Towel Company | Change one letter at a time and take home seven towels. |
+
+**[Play online](https://provably-harmless.vercel.app/)** (team sign-in) or [download the single HTML file](https://github.com/bob-collective/provably-harmless/releases/latest/download/index.html) and open it offline. No stopwatch. The universe can wait.
+
+To build it yourself, install [Lean via elan](https://lean-lang.org/install/), run `lake exe bureau` and open `.lake/bureau/index.html`.
+
+[The rulebook](Bureau.md) is the human review surface. Each desk has a promise, a stronger requirement and two possible amendments. Try swapping the two proposals in a case and rebuilding. The proof follows the sentence, not the letter on the form.
+
+[Lean](Bureau.lean) checks the filed promises and the winning amendments for **every finite sequence of moves**. [The printer](PrintBureau.lean) follows those same functions from each starting position, including the bad amendments. It exports every reachable position and the destinations of its moves. The browser looks up those destinations. It does not run a theorem prover or decide how money, signatures, towels or pizzas work. The proofs cover the models, not the browser, the printer or a real business.
+
+## A smaller example: one pass, two visitors
 
 A visitor walks in and hands their pass to a friend. The door has to remember that the first visitor used it. In [the rules](Door.md), that comes down to one word:
 
@@ -21,7 +42,7 @@ Both steps point to the same row. The problem isn't who got in. It's what the do
 
 ## Try the door
 
-Install [Lean via elan](https://lean-lang.org/install/) and run this in the repository:
+Run this in the repository:
 
 ```sh
 lake exe play escorted staff
@@ -79,5 +100,7 @@ The result describes one read-only snapshot. On a standby it also shows the prim
 For single use and revocation, the reader tries the shortest paths first. For a rejected visit, one row can show the problem. It reports a broken guarantee only if Lean evaluates that very guarantee to false for the example. **Could not prove** means something different: the proof failed, but the checker hasn't shown a way to break the rule.
 
 This is a research prototype. It accepts a small vocabulary, not arbitrary English. Unknown phrases, malformed tables and missing guarantees stop the build. Engineers need to review the meaning assigned to each phrase. Proving the model doesn't prove that a real lock, app or signature reader follows it.
+
+[MIT License](LICENSE)
 
 *Because mostly harmless isn't a specification.*

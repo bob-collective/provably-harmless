@@ -1,0 +1,221 @@
+:root {
+  --ink: #1a2539;
+  --muted: #565d66;
+  --paper: #f0eee7;
+  --sheet: #fffdf6;
+  --blue: #2049be;
+  --red: #e65437;
+  --rust: #ae3420;
+  --rule: #cecfc8;
+  --sans: 'Avenir Next', 'Segoe UI', Arial, sans-serif;
+  --mono: 'SFMono-Regular', Consolas, 'Liberation Mono', monospace;
+  color: var(--ink);
+  font: 16px/1.45 var(--sans);
+  background: var(--paper);
+}
+* { box-sizing: border-box }
+[hidden] { display: none !important }
+body, h1, h2, h3, p, ol { margin: 0 }
+body { padding: 0 28px 30px }
+body::before { content: ''; position: fixed; inset: 0; pointer-events: none; background: url("data:image/svg+xml,%3Csvg viewBox='0 0 150 150' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' opacity='.035' filter='url(%23n)'/%3E%3C/svg%3E") repeat; background-size:150px; mix-blend-mode:multiply; z-index:2 }
+button, a { appearance: none; background: none; color: inherit; border: 0; padding: 0; margin: 0; font: inherit; cursor: pointer; touch-action: manipulation; text-decoration: none }
+button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; font-size: 14px; font-weight: 600; min-height: 36px }
+button:disabled { opacity:.45; cursor: default }
+button:enabled:hover, a:hover { color: var(--blue) }
+button:enabled:active { transform: translateY(1px) }
+:focus-visible { outline: 3px solid var(--blue); outline-offset: 3px }
+svg { display: block; flex-shrink: 0 }
+button svg, .primary svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round }
+header, main { max-width: 944px; margin: auto }
+header, .brand, .right, nav, nav a, .tools, #notice, footer, footer>div, aside, .finish, #result, .primary { display: flex; align-items: center }
+header, footer, aside, #result, .finish { justify-content: space-between }
+header { min-height: 84px; padding: 0 2px }
+.brand, h1, h2, h3 { font-family: Georgia, 'Times New Roman', serif; line-height: 1.05; letter-spacing: -.035em; text-wrap: balance }
+.brand { font-size: 26px; font-weight: bold; gap: 8px }
+.brand svg { width: 42px; height: 42px; color: var(--blue) }
+.right { gap: 24px }
+.right button { color: var(--blue) }
+#progress, aside, .eyebrow, small, .slot em, #result small, #report small, footer b { font: bold 12px/1.3 var(--mono); letter-spacing: .075em; text-transform: uppercase }
+#progress, aside { color: var(--muted) }
+nav { padding-inline: 26px; gap: 5px }
+nav a { flex: 1; background: #e5e3db; border: 1px solid #bbbcb7; border-bottom: none; border-radius: 9px 9px 0 0; gap: 10px; height: 45px; justify-content: center; font-weight: 650; color: #505763 }
+nav small { font-size: 12px; letter-spacing: .02em }
+nav a[aria-current] { color: var(--sheet); background: var(--blue); border-color: var(--blue) }
+article { background: var(--sheet); border: 1px solid #b5b6ae; border-radius: 6px; box-shadow: 0 3px 0 -1px var(--sheet),0 4px 0 -1px #b5b6ae,0 6px 0 -2px var(--sheet),0 7px 0 -2px #b5b6ae,0 12px 26px -16px #2b30443b; padding: 0 clamp(28px,4vw,48px) }
+.intro { position: relative; padding: 32px 32% 26px 0; min-height: 210px; border-bottom: 1.5px solid var(--ink) }
+#art { position: absolute; width: 34%; right: -1%; top: 50%; transform: translateY(-50%) }
+.eyebrow { color: var(--rust); letter-spacing: .13em; margin-bottom: 10px }
+h1 { font-size: clamp(42px,5vw,55px); line-height: .99; letter-spacing: -.046em }
+#story { max-width: 54ch; margin-top: 15px; line-height: 1.43; font-size: 17px; text-wrap: pretty }
+#desk, #repair { padding: 24px 0 19px }
+h2 { font-size: 29px; line-height: 1.16 }
+h3 { font-size: 23px }
+#goal { max-width: calc(100% - 225px); text-wrap: pretty }
+#how, #wanted { margin-top: 7px; color: var(--muted); line-height: 1.5; font-size: 15px }
+.tools, [data-do=back] { float: right; gap: 18px; color: var(--blue) }
+[data-do=back] { gap: 5px }
+.tools :disabled { color: var(--muted); opacity: .6 }
+#trial { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-top:12px; padding: 6px 12px; border-left:3px solid var(--blue); background:#edf2ff; font-size:14px }
+#trial button { color:var(--blue); flex-shrink:0 }
+#board { clear: both; padding: 22px 0 0 }
+.slips, .timeline, .vault, .pairs, .permit, .names, .ladder { display: grid; grid-auto-columns: minmax(0,1fr); grid-auto-flow: column; gap: 12px }
+.slips button, .pairs button, .names button, .permit button, #choices button { min-height: 62px; font-size: 17px; color: var(--blue); background: #f6f8ff; border: 1.5px solid currentColor; border-radius: 5px; box-shadow: 0 3px 0 var(--blue); font-weight: 650; gap: 10px }
+.slips button { min-height: 74px; position: relative }
+.slips svg { width: 34px; height: 34px }
+.slips button:disabled, .names button:disabled { color: var(--muted); box-shadow: none; background: transparent; opacity: .55; border-style: dashed; text-decoration: line-through }
+.slips button:enabled:hover, .pairs button:enabled:hover, .names button:enabled:hover, .permit button:enabled:hover, #choices button:hover, #choices button[aria-pressed=true] { background: #e6edff }
+.timeline { margin: 24px 0 0; position: relative }
+.timeline::before { content: ''; position:absolute; border-bottom: 1px solid #868a8f; top:50%; width:100% }
+.slot { position:relative; border: 1px dashed #aaadae; background: #f6f4ee; color: var(--muted); min-height: 62px; border-radius: 4px; display: flex; align-items: center; justify-content: center; flex-direction: column; gap: 3px }
+.slot small { font-size: 16px; font-weight: normal }
+.slot.current { background: #edf2ff; border-color:var(--blue); color: var(--blue) }
+button.slot { border-style: solid; border-color: #9eaaa2; background:var(--sheet); color:var(--ink); font-size:16px }
+button.slot small { position: absolute; left: 8px; top: 6px; font-size:12px }
+.slot em { color: #216858; font-size: 10px }
+.void em { color: var(--rust) }
+.void { text-decoration: line-through }
+#notice { margin-top: 19px; gap: 6px 18px; font-size: 14px; flex-wrap: wrap; min-height: 22px }
+#notice b { font: 600 14px/1.45 var(--mono); color: var(--ink) }
+#notice span { color: var(--rust) }
+#trial:not([hidden]) ~ #notice span { color: #216858 }
+footer { border-top: 1px solid var(--rule); padding: 18px 0; gap:12px }
+footer>div { gap: 12px; font-size: 14px }
+footer>div svg { color: var(--blue); width:34px; height:34px }
+footer b { color: var(--blue); display:block; font-size:11px; margin-bottom: 3px }
+footer button { color:var(--blue); flex-shrink:0 }
+aside { padding: 22px 2px 0; font-size:11px; gap: 10px }
+#best { text-align:right; flex-shrink:0 }
+.account { display:grid; grid-template: auto 72px / 1fr auto; align-items: end; padding: 12px 18px; border:1px solid var(--rule); border-bottom: 2px solid var(--ink); background:repeating-linear-gradient(transparent 0 22px,#656f7a16 22px 23px) }
+.account small { grid-column:1/-1 }
+.account strong { font: bold 42px/1.1 Georgia,serif }
+.coins { height: calc(var(--n) * 2px + 3px); border:1.5px solid var(--ink); width: 52px; border-radius: 5px; background: repeating-linear-gradient(#ffce5b 0 4px, var(--ink) 4px 5px) }
+.pairs { margin-top:16px }
+.pairs button { min-height:46px; font: bold 17px var(--mono) }
+.permit button { padding: 12px; flex-direction:column; gap: 8px; font: bold 15px var(--mono); text-transform: uppercase }
+.permit .box { width: 100%; height: 80px; border: 1px solid var(--rule); background: var(--sheet); display:grid; place-items:center }
+.permit small { color: var(--muted) }
+.box b, .stamp { color: var(--rust); font: bold 26px/1 var(--mono); display: inline-block; border:3px double; padding:6px; transform:rotate(-9deg); text-transform:uppercase }
+.permit button:nth-child(2n) b { transform:rotate(7deg) }
+.ladder { gap: 4px; margin: 4px 0 22px; background: repeating-linear-gradient(#64789452 0 1px, transparent 1px 28px) }
+.ladder span { text-align: center; font: 600 22px/56px var(--mono); position:relative }
+.ladder span:not(:last-child)::after { content:'→'; position:absolute; right: -7px; font-size:16px; color:var(--muted) }
+.ladder .current { color: var(--blue); box-shadow: 0 2px var(--blue) }
+.names button { min-height: 54px; font:bold 20px var(--mono) }
+#result, .verdict { border-top: 1px dashed #acaea9; margin-top:17px; padding: 17px 0 6px; gap: 12px }
+#result small, .verdict small { color: var(--rust); display: inline-block; margin-bottom:7px }
+#result p, .verdict p { margin-top: 5px; font-size: 15px }
+.primary { flex-shrink: 0; padding: 12px 17px; background: var(--blue); color: white; justify-content:center; font:bold 15px/1.4 var(--sans); gap:8px; border-radius:5px }
+.primary:hover, button.primary:hover:enabled { color:white; background:#123798 }
+#crossout { margin: 18px 0 10px; text-decoration: line-through var(--red) 2px }
+#choices { display: grid; gap:10px; grid-template-columns: 1fr 1fr }
+#choices button { text-align:left; justify-content:flex-start; font-size:15px; padding:14px }
+#choices small { font-size:15px; color:var(--blue) }
+#choices button[aria-pressed=true] { box-shadow:inset 0 0 0 1px var(--blue),0 3px 0 var(--blue) }
+#report h3 { font-size:20px; margin-top:12px }
+.verdict.passed small { color: #216858 }
+ol { list-style:none; padding:0; margin-top:10px }
+li { display:flex; justify-content:space-between; gap:15px; padding:7px 0; border-top:1px solid var(--rule); font:14px/1.4 var(--mono) }
+li span { text-align:right }
+li b { flex-shrink:0 }
+.different { color:var(--blue) }
+del { color:var(--muted); margin-right:12px }
+.proof-note { font-size:14px; color:var(--muted); margin:12px 0 }
+.finish { color:var(--blue) }
+dialog { color: inherit; padding: 30px; border:1px solid var(--ink); border-radius:7px; background:var(--sheet); width:min(475px,calc(100% - 32px)); max-height:88dvh; box-shadow:0 12px 42px #16234238 }
+dialog::backdrop { background:#16234269 }
+dialog a { color:var(--blue); text-decoration:underline }
+dialog p, dialog .primary { margin-top:15px }
+dialog .stamp { margin:28px 0 15px; font-size:20px; transform:rotate(-5deg) }
+dialog details { margin-top:16px; font-size:14px; cursor:pointer }
+dialog pre { font:12px/1.5 var(--mono); white-space:pre-wrap }
+dialog form button { float:right; margin: -7px -9px 0 6px; font-size:25px; width:36px }
+@media (max-width:760px) {
+  body { padding:0 13px 20px }
+  header { min-height:65px }
+  .brand { font-size:22px; gap:5px }
+  .brand svg { width:34px }
+  #progress { display:none }
+  nav { padding-inline:10px; gap:3px }
+  nav a { height:40px; font-size:15px; gap:6px }
+  article { padding:0 21px }
+  .intro { padding:24px 0 20px; min-height:0; display:grid; grid-template-columns: 2.1fr 1fr; align-items:center }
+  h1 { font-size:clamp(31px,6.1vw,44px) }
+  #art { position:static; transform:none; width:100%; grid-column:2; grid-row:1 / 3 }
+  #story { grid-column:1 / -1; font-size:16px; max-width:none; margin-top:14px }
+  .eyebrow { font-size:11px; margin-bottom:8px }
+  .tools { float:none; justify-content:space-between; margin: 7px 0 9px }
+  #goal { max-width:none }
+  #desk { padding-top:0 }
+  h2 { font-size:25px }
+  #how { font-size:14px }
+  #board { padding-top:16px }
+  .slips, .timeline, .pairs, .vault, .permit, .names { gap:7px }
+  .slips button { flex-direction:column; gap:4px; font-size:15px; min-height:77px }
+  .slips svg { width:30px; height:30px }
+  .timeline { margin-top:18px }
+  .slot { min-height:55px }
+  button.slot { font-size:14px }
+  button.slot small { display:none }
+  .permit button { padding:10px 4px }
+  .permit .box { height:66px }
+  .box b { font-size:18px; padding:4px }
+  .account { padding:10px }
+  .account strong { font-size:28px }
+  .coins { width:36px }
+  .names button { font-size:16px }
+  .ladder span { font-size:17px }
+  #result { align-items:flex-start; flex-direction:column }
+  #result button { width:100% }
+  #choices { grid-template-columns:1fr }
+  footer { padding-block:15px }
+  footer>div { gap:8px; font-size:13px }
+  footer>div svg { width:26px }
+  aside { font-size:10px }
+}
+@media (max-width:525px) {
+  header { min-height:58px }
+  .brand { font-size:20px; letter-spacing:-.05em }
+  .brand svg { width:30px }
+  .right button, footer button, [data-do=back] { font-size:13px; gap:4px }
+  nav small { display:none }
+  nav a { height:37px; font-size:14px; gap:3px }
+  article { padding:0 15px }
+  .intro { padding-top:19px; padding-bottom:16px }
+  h1 { font-size:clamp(27px,7vw,34px); line-height:1.02 }
+  #story { font-size:15px; margin-top:12px }
+  #desk { padding-bottom:14px }
+  h2 { font-size:23px }
+  #notice, #notice b { font-size:13px }
+  .slips button, button.slot { font-size:13px }
+  .slips button { min-height:72px }
+  .permit button { font-size:13px }
+  .permit .box { height:58px }
+  .permit small, .account small { font-size:10px }
+  .account { padding:8px }
+  .coins { width:28px }
+  .ladder span { line-height:40px; font-size:15px }
+  .ladder span:not(:last-child)::after { font-size:11px; right:-5px }
+  .names { grid-auto-flow:row; grid-template-columns:repeat(4,1fr); row-gap:11px }
+  .names button { min-height:43px }
+  #repair { padding-top:12px }
+  [data-do=back] { float:none; margin-bottom:8px }
+  li { font-size:12px }
+  del { display:block; margin:0 }
+  footer>div svg { display:none }
+  footer button svg { width:14px }
+  aside { font-size:9px }
+}
+@media (max-width:370px) {
+  body { padding-inline:8px }
+  article { padding-inline:12px }
+  .slips button, button.slot { font-size:12px }
+  .brand { font-size:18px }
+  .brand svg { width:26px }
+  .right svg { display:none }
+  h1 { font-size:25px }
+  .finish { gap:8px }
+  .finish button { font-size:13px }
+  .finish .primary { padding:10px }
+  .account { padding-inline:5px }
+  .slips, .timeline, .permit { gap:5px }
+}
