@@ -156,7 +156,7 @@ The command returns `0` for a match, `1` for missing, extra, changed or repeated
 
 ### Games
 
-[Play four puzzles](https://provably-harmless.vercel.app/) (team sign-in) or [download the offline version](https://github.com/bob-collective/provably-harmless/releases/download/v0.1.0/index.html). Each one asks the same question: did you prove the right thing? Read the [rules](Bureau.md) or run `lake exe bureau` and open `.lake/bureau/index.html`.
+[Play four puzzles](https://provably-harmless.vercel.app/) (team sign-in) or [play offline](https://github.com/bob-collective/provably-harmless/releases/latest/download/index.html). Find a loophole in the [rules](Bureau.md), fix it, then try the same trick again. Run `lake exe bureau` and open `.lake/bureau/public/index.html` to play locally. The optional online leaderboard checks your moves against the same Lean-generated tables before posting your nickname and score.
 
 ## License
 

@@ -12,7 +12,10 @@
   {{drawings}}
   <header>
     <a class="brand" href="#restaurant"><svg aria-hidden="true"><use href="#planet"/></svg>Provably Harmless</a>
-    <div class="right"><span id="progress"></span><button data-do="help"><svg aria-hidden="true"><use href="#help"/></svg>How to play</button></div>
+    <div class="right">
+      <button data-do="scores"><span id="points">0 pts</span><span id="boardLabel">Leaderboard</span></button>
+      <button data-do="help" aria-label="How to play"><svg aria-hidden="true"><use href="#help"/></svg><span>How to play</span></button>
+    </div>
   </header>
   <main>
     <nav aria-label="Cases"></nav>
@@ -34,7 +37,7 @@
       </section>
       <section id="repair" aria-labelledby="repairTitle" hidden>
         <button data-do="back"><svg aria-hidden="true"><use href="#undo"/></svg>Back to puzzle</button>
-        <h2 id="repairTitle" tabindex="-1">Amend the rule</h2>
+        <h2 id="repairTitle" tabindex="-1">Which rule would fix it?</h2>
         <p id="wanted"></p>
         <p id="crossout"></p>
         <div id="choices"></div>
@@ -42,7 +45,7 @@
       </section>
       <footer>
         <div><svg aria-hidden="true"><use href="#seal"/></svg><span><b>Proved by Lean</b><span id="promise"></span></span></div>
-        <button data-do="proof">View proof<svg aria-hidden="true"><use href="#arrow"/></svg></button>
+        <button data-do="proof">How so?<svg aria-hidden="true"><use href="#arrow"/></svg></button>
       </footer>
     </article>
     <aside><span>Galactic Bureau of Technical Correctness</span><span id="best"></span></aside>
@@ -52,6 +55,9 @@
     <div id="details"></div>
   </dialog>
   <script type="application/json" id="rules">{{data}}</script>
-  <script>{{script}}</script>
+  <script type="module">
+  {{scoring}}
+  {{script}}
+  </script>
 </body>
 </html>

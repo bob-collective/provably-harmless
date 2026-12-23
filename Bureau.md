@@ -2,48 +2,48 @@
 
 ## The Restaurant at the End of Tuesday
 
-Promise: One order gets at most one pizza and at most one refund.
+Promise: We never deliver twice or refund you twice for the same order.
 
-Wanted: No order gets both a pizza and a refund.
+Wanted: You can have the pizza or your money back, but not both.
 
 | Edition | Rule |
 | --- | --- |
-| Filed | Refund a cancelled order before delivery. |
-| A | Refund a cancelled order only while the driver is out. |
-| B | Refund a cancelled order before delivery and recall the driver. |
+| Filed | If you cancel before delivery, you can get a refund. |
+| A | Only refund a cancelled order while the driver is on the road. |
+| B | If you cancel before delivery, call the driver back when we refund you. |
 
 ## The Bank of Improbable Wealth
 
-Promise: No account ever holds more than 30 credits.
+Promise: No single account can hold more than 30 credits.
 
-Wanted: The three accounts always add up to 42 credits.
+Wanted: However you split the money, you still have 42 credits.
 
 | Edition | Rule |
 | --- | --- |
 | Filed | Round both halves up. |
-| A | Give any spare credit to the left account only. |
+| A | If there’s a credit left over, put it in the account on the left. |
 | B | Round both halves down. |
 
 ## The Department of Planetary Demolition
 
-Promise: Approval requires signatures on Monday, Wednesday and Friday only.
+Promise: We only approve forms signed on Monday, Wednesday and Friday with the other two boxes blank.
 
-Wanted: Nobody can approve a demolition alone.
+Wanted: No one can authorise a demolition on their own.
 
 | Edition | Rule |
 | --- | --- |
-| Filed | Require three signed dates. |
-| A | Require three different signers. |
-| B | Require three matching signatures. |
+| Filed | Check that all three dates are signed. |
+| A | Check that three different people signed. |
+| B | Check that all three signatures match. |
 
 ## The Infinite Towel Company
 
-Promise: No name collects a second towel.
+Promise: We never give out two towels under the same name.
 
-Wanted: One traveller gets at most one towel.
+Wanted: One towel per person.
 
 | Edition | Rule |
 | --- | --- |
-| Filed | Issue one towel per name. |
-| A | Issue one towel per first initial. |
-| B | Issue one towel per traveller. |
+| Filed | Cross off the name on the card. |
+| A | Cross off every name with the same first letter. |
+| B | Check who’s already had a towel, regardless of the name on the card. |

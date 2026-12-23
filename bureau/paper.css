@@ -35,8 +35,11 @@ header { min-height: 84px; padding: 0 2px }
 .brand svg { width: 42px; height: 42px; color: var(--blue) }
 .right { gap: 24px }
 .right button { color: var(--blue) }
-#progress, aside, .eyebrow, small, .slot em, #result small, #report small, footer b { font: bold 12px/1.3 var(--mono); letter-spacing: .075em; text-transform: uppercase }
-#progress, aside { color: var(--muted) }
+aside, .eyebrow, small, .slot em, #result small, #report small, footer b { font: bold 12px/1.3 var(--mono); letter-spacing: .075em; text-transform: uppercase }
+aside { color: var(--muted) }
+#points { background:#e1e6f4; border-radius:4px; padding:5px 8px; font: bold 14px/1.2 var(--mono) }
+[data-do=scores] { gap:10px }
+.award, [data-do=certificate] { color:var(--blue) }
 nav { padding-inline: 26px; gap: 5px }
 nav a { flex: 1; background: #e5e3db; border: 1px solid #bbbcb7; border-bottom: none; border-radius: 9px 9px 0 0; gap: 10px; height: 45px; justify-content: center; font-weight: 650; color: #505763 }
 nav small { font-size: 12px; letter-spacing: .02em }
@@ -128,13 +131,38 @@ dialog p, dialog .primary { margin-top:15px }
 dialog .stamp { margin:28px 0 15px; font-size:20px; transform:rotate(-5deg) }
 dialog details { margin-top:16px; font-size:14px; cursor:pointer }
 dialog pre { font:12px/1.5 var(--mono); white-space:pre-wrap }
-dialog form button { float:right; margin: -7px -9px 0 6px; font-size:25px; width:36px }
+dialog form[method=dialog] button { float:right; margin: -7px -9px 0 6px; font-size:25px; width:36px }
+#dialogTitle:focus { outline:none }
+#tally { display:grid; grid-template-columns:repeat(5, 1fr); margin:18px 0 0; border-block:1px solid var(--ink); text-align:center }
+#tally div { padding:10px 0 }
+#tally div:last-child { background:var(--blue); color:white }
+#tally dt, #leaders th, #leaders caption { font:bold 12px/1.5 var(--mono); text-transform:uppercase }
+#tally dd { margin:2px 0 0; font:bold 27px/1 Georgia,serif }
+#enter { margin-top:20px }
+#enter label { font-weight:600; font-size:15px }
+#enter div { display:flex; gap:8px; margin-top:6px }
+#enter input { flex:1; min-width:0; padding:9px; font:inherit; border:1px solid #878a92; border-radius:5px; background:white; color:var(--ink) }
+#enter button { margin:0 }
+#enter p { font-size:13px; color:var(--muted); margin-top:8px }
+#response { font-size:14px; font-weight:600 }
+#response:empty { margin:0 }
+#leaders { border-collapse:collapse; width:100%; text-align:left; margin-top:20px; font-variant-numeric:tabular-nums }
+#leaders caption { text-align:left; padding-bottom:7px; color:var(--rust) }
+#leaders th, #leaders td { border-top:1px solid var(--rule); padding:7px 8px }
+#leaders th:first-child { width:15% }
+#leaders td:nth-child(2) { overflow-wrap:anywhere; unicode-bidi:isolate }
+#leaders :is(td,th):last-child { text-align:right; font-weight:bold }
+.mine { background:#e6edff; color:var(--blue); font-weight:bold }
 @media (max-width:760px) {
   body { padding:0 13px 20px }
   header { min-height:65px }
   .brand { font-size:22px; gap:5px }
   .brand svg { width:34px }
-  #progress { display:none }
+  .right { gap:10px }
+  .right [data-do=help] span { display:none }
+  .right [data-do=help] svg { width:23px; height:23px }
+  .right [data-do=help] { width:33px }
+  [data-do=scores] { gap:6px }
   nav { padding-inline:10px; gap:3px }
   nav a { height:40px; font-size:15px; gap:6px }
   article { padding:0 21px }
@@ -205,17 +233,24 @@ dialog form button { float:right; margin: -7px -9px 0 6px; font-size:25px; width
   footer button svg { width:14px }
   aside { font-size:9px }
 }
+@media (max-width:425px) {
+  .right { gap:3px }
+  .right [data-do=scores] { flex-direction:column; gap:1px; font-size:11px }
+  #points { padding:3px 6px; font-size:12px }
+}
 @media (max-width:370px) {
   body { padding-inline:8px }
   article { padding-inline:12px }
   .slips button, button.slot { font-size:12px }
   .brand { font-size:18px }
   .brand svg { width:26px }
-  .right svg { display:none }
   h1 { font-size:25px }
   .finish { gap:8px }
   .finish button { font-size:13px }
   .finish .primary { padding:10px }
   .account { padding-inline:5px }
   .slips, .timeline, .permit { gap:5px }
+  dialog { padding:20px 15px }
+  #tally dt { font-size:10px }
+  #enter button { padding:10px }
 }
