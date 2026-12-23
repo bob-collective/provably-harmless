@@ -1,48 +1,115 @@
 # Provably Harmless
 
-**The restaurant can prove it never delivers two pizzas. It can prove it never pays two refunds. Can you eat for free?**
+**Write the rules in Markdown. Prove what they allow.**
 
-## The Galactic Bureau of Technical Correctness
+[Quickstart](#quickstart) · [Using the library](#using-the-library) · [Examples](#examples) · [MIT](LICENSE)
 
-Four small paper puzzles. Find a loophole, change one sentence and see what happens to your own moves. Then try to break the new rule. A proof can be perfectly correct and still leave a restaurant out of pocket.
+Provably Harmless is a Lean 4 library for executable specifications. It turns Markdown lists into authorization checks and tables into state machines. Use the same functions in your application and in your proofs.
 
-| Case | Your job |
+**The specification is a build input.** You can review a policy change without reading Lean. When you change a rule, Lean checks whether the guarantees still hold.
+
+## A deployment policy
+
+A build can go to staging as soon as it passes. Production needs a maintainer’s approval. Here’s the entire `Release.md`:
+
+```markdown
+# Releases
+
+## Deploy
+
+Allow when all of the following hold:
+
+- The build passed.
+- If the target is production, a maintainer approved the build.
+
+## Guarantees
+
+- An unapproved build never reaches production.
+- A passing build can reach staging without approval.
+```
+
+Delete the second condition and unapproved builds can reach production. Make approval mandatory everywhere and staging breaks. **Both edits fail the build**, for different reasons. The second guarantee rules out a policy that simply denies everything.
+
+## Quickstart
+
+Install [Lean via elan](https://lean-lang.org/install/), then run:
+
+```sh
+git clone https://github.com/bob-collective/provably-harmless.git
+cd provably-harmless
+lake build
+```
+
+The repository pins [Lean 4.36.0](lean-toolchain). The library has no third-party package dependencies and needs no external solver.
+
+<details>
+<summary>Run the deployment policy above</summary>
+
+Save the Markdown above as `Release.md` in the repository root. Save this as `Release.lean` next to it:
+
+```lean
+import ProvablyHarmless
+
+open ProvablyHarmless
+
+run_cmd markdown "Release.md" "Releases" do
+  let deploy ← authorization "Deploy" `canDeploy [
+    ("the build passed", `passed),
+    ("the target is production", `production),
+    ("a maintainer approved the build", `approved)]
+  guarantees [
+    ("An unapproved build never reaches production", `productionNeedsApproval,
+      ← `(∀ passed, $deploy passed true false = false),
+      ← `(tactic| (intro passed; cases passed <;> rfl))),
+    ("A passing build can reach staging without approval", `stagingAllowsPreview,
+      ← `($deploy true false false = true),
+      ← `(tactic| rfl))]
+
+#eval canDeploy true true false
+#eval canDeploy true false false
+```
+
+Run `lake env lean Release.lean`. The same passing, unapproved build gets `false` for production and `true` for staging. Try either edit above and rerun the command. Lean names the guarantee it could not prove.
+
+</details>
+
+## Using the library
+
+Add Provably Harmless to your project's `lakefile.toml`:
+
+```toml
+[[require]]
+name = "provably-harmless"
+git = "https://github.com/bob-collective/provably-harmless.git"
+rev = "v0.1.0"
+```
+
+Run `lake update` and `lake build ProvablyHarmless`, then `import ProvablyHarmless` in your Lean file.
+
+| API | What it does |
 | --- | --- |
-| The Restaurant at the End of Tuesday | Arrange four slips to get the pizza and your money back. |
-| The Bank of Improbable Wealth | Start with 42 credits. Find the forty-third. |
-| The Department of Planetary Demolition | Fill a three-signature permit without bothering a second person. |
-| The Infinite Towel Company | Change one letter at a time and take home seven towels. |
+| [`authorization`](ProvablyHarmless.lean) | Builds a decision function from a checklist. Every bullet must hold. `Either` allows one or both alternatives. `If` adds a conditional requirement. |
+| [`transitions`](ProvablyHarmless.lean) | Builds a function from a state and an event to the next state and an optional action. Unlisted pairs do nothing. Duplicate pairs are errors. |
+| [`guarantees`](ProvablyHarmless.lean) | Checks a proof for each required claim. A missing guarantee or an unknown phrase stops the build. |
+| [`atMostOnce`](ProvablyHarmless.lean) | Proves that an action happens at most once over any finite sequence of events, given a proof about each individual transition. |
+| [`Postgres.check`](ProvablyHarmless/Postgres.lean) | Compares the expected rows with a read-only PostgreSQL snapshot. |
 
-**[Play online](https://provably-harmless.vercel.app/)** (team sign-in) or [download the single HTML file](https://github.com/bob-collective/provably-harmless/releases/latest/download/index.html) and open it offline. No stopwatch. The universe can wait.
+### What you need to prove
 
-To build it yourself, install [Lean via elan](https://lean-lang.org/install/), run `lake exe bureau` and open `.lake/bureau/index.html`.
+An engineer defines the vocabulary, maps each guarantee to a precise statement in Lean and supplies a proof. Reviewers can then change the rules in Markdown. Register the file as a [Lake build input](lakefile.toml) so edits trigger verification.
 
-[The rulebook](Bureau.md) is the human review surface. Each desk has a promise, a stronger requirement and two possible amendments. Try swapping the two proposals in a case and rebuilding. The proof follows the sentence, not the letter on the form.
+Provably Harmless is a research prototype. It accepts a defined vocabulary, not arbitrary English. Review the mapping from words to Lean as carefully as the rules themselves. The proof covers the model. A separate implementation needs its own evidence that it follows the model.
 
-[Lean](Bureau.lean) checks the filed promises and the winning amendments for **every finite sequence of moves**. [The printer](PrintBureau.lean) follows those same functions from each starting position, including the bad amendments. It exports every reachable position and the destinations of its moves. The browser looks up those destinations. It does not run a theorem prover or decide how money, signatures, towels or pizzas work. The proofs cover the models, not the browser, the printer or a real business.
+## Examples
 
-## A smaller example: one pass, two visitors
+### Single-use passes
 
-A visitor walks in and hands their pass to a friend. The door has to remember that the first visitor used it. In [the rules](Door.md), that comes down to one word:
+[Door.md](Door.md) specifies who can enter and what happens to a pass after each visit. [Door.lean](Door.lean) proves that no sequence of visits can open the door twice with one pass.
 
-```diff
--| Valid | Entry authorized | Spent | Open the door |
-+| Valid | Entry authorized | Valid | Open the door |
-```
+<details>
+<summary>Run the model and see a two-step counterexample</summary>
 
-Make that change and `lake build` shows how to get in twice:
-
-```text
-Door.md:21: broken guarantee: A pass opens the door at most once.
-1. An eligible visitor presents the pass. The door opens. Pass: Valid → Valid. (Door.md:14)
-2. Another eligible visitor uses the same pass. The door opens. Pass: Valid → Valid. (Door.md:14)
-```
-
-Both steps point to the same row. The problem isn't who got in. It's what the door forgot.
-
-## Try the door
-
-Run this in the repository:
+Try two visitors with the same pass:
 
 ```sh
 lake exe play escorted staff
@@ -53,54 +120,46 @@ Escorted visitor: door opens (Valid → Spent)
 Staff member: door stays closed (Spent → Spent)
 ```
 
-Each run starts with one valid pass. Try `lake exe play alone unsigned revoke escorted`. Mix the five moves in any order: `escorted`, `staff`, `alone` (a visitor without an escort), `unsigned` (a staff member with no signature on the pass) and `revoke`.
+Change one word in [the transition table](Door.md#state-transitions) and run `lake build`:
 
-[The player](Play.lean) runs the entry decision and state transitions Lean proves, not a second copy of the rules. The people and signatures are fictional inputs. Lake tracks the Markdown and checks it before playing. No other packages or services are required.
-
-## Break a rule
-
-1. In [Door.md](Door.md), change **Spent** to **Valid** in the first row. Save and run `lake build` to see the two visits above.
-2. Put **Spent** back. In the next row, change the next state from **Revoked** to **Valid**. Rebuild. This time someone revokes the pass and a visitor still gets in.
-3. Restore **Revoked** and rebuild. All five guarantees pass again.
-
-What if a stranger can **use up your pass without getting in**? Add this row to the table and try `lake exe play alone staff`:
-
-```text
-| Valid | Entry denied | Spent | None |
+```diff
+-| Valid | Entry authorized | Spent | Open the door |
++| Valid | Entry authorized | Valid | Open the door |
 ```
 
-The door never opens twice, but the staff member loses their turn. That's why a rejected visit must leave the pass alone. Lean rejects this change before the player starts. Remove the row to play again.
+```text
+Door.md:21: broken guarantee: A pass opens the door at most once.
+1. An eligible visitor presents the pass. The door opens. Pass: Valid → Valid. (Door.md:14)
+2. Another eligible visitor uses the same pass. The door opens. Pass: Valid → Valid. (Door.md:14)
+```
 
-## What to review
+Restore `Spent` and rebuild. The [example](Door.lean) searches for a shortest counterexample to single use. **Broken guarantee** means Lean checked a specific violation. **Could not prove** means the proof failed without establishing a violation.
 
-Read [Door.md](Door.md) from top to bottom. You don't need to read Lean.
+</details>
 
-- **Entry** decides who qualifies. Every bullet must hold. **Either** means one or both. **If** adds a requirement only when its condition holds.
-- **State transitions** say what happens to the pass and the door. An event without a row does nothing. Two rows for the same state and event are an error.
-- **Guarantees** say what must always be true. They include a promise to let eligible people in. Otherwise a permanently locked door would pass the safety checks.
+### PostgreSQL
 
-## Does the database still match?
+A proof can pass on Monday and an administrator can edit a row on Tuesday. The [PostgreSQL example](CheckDoor.lean) checks the live table against the explicit rows in `Door.md`.
 
-A proof can pass on Monday and an administrator can edit a rule on Tuesday. The optional [PostgreSQL check](CheckDoor.lean) compares a live snapshot with the **explicit rows** Lean read from `Door.md`. It doesn't connect to a database during `lake build`.
+<details>
+<summary>Check a read-only snapshot</summary>
 
-With `psql` installed, point a [PostgreSQL service](https://www.postgresql.org/docs/current/libpq-pgservice.html) named `door_reader` at a database where the role can only read `public.door_transitions`. Its text columns are `current_state`, `event`, `next_state` and `action`, in the same vocabulary as the Markdown.
+Install `psql` and configure a [PostgreSQL service](https://www.postgresql.org/docs/current/libpq-pgservice.html) named `door_reader` with read-only access to `public.door_transitions`. Its text columns are `current_state`, `event`, `next_state` and `action`.
 
 ```sh
 PGSERVICE=door_reader lake exe check-door
 ```
 
-The order of the rows doesn't matter. The checker exits with `0` for a match, `1` for different rows and `2` if it can't read a complete snapshot. It rejects extra, missing, changed and repeated rows. It points to the affected Markdown lines without printing database contents. A refused read or a row security policy that would filter the result is not a match.
+The command returns `0` for a match, `1` for missing, extra, changed or repeated rows, and `2` if it can't read a complete snapshot. Row order doesn't matter. A match says nothing about changes between checks. `lake build` never connects to PostgreSQL.
 
-The result describes one read-only snapshot. On a standby it also shows the primary's timestamp for the last replayed transaction, when available. That isn't a measure of lag. A match doesn't rule out edits between checks or a server that misrepresents its data.
+</details>
 
-## What the proof covers
+### Games
 
-[The reader](ProvablyHarmless.lean) translates the Markdown into the rules Lean checks. [The door example](Door.lean) gives each phrase its meaning and proves the guarantees. The single-use proof covers **every finite sequence of events**, not just the two visits above.
+[Play four puzzles](https://provably-harmless.vercel.app/) (team sign-in) or [download the offline version](https://github.com/bob-collective/provably-harmless/releases/download/v0.1.0/index.html). Each one asks the same question: did you prove the right thing? Read the [rules](Bureau.md) or run `lake exe bureau` and open `.lake/bureau/index.html`.
 
-For single use and revocation, the reader tries the shortest paths first. For a rejected visit, one row can show the problem. It reports a broken guarantee only if Lean evaluates that very guarantee to false for the example. **Could not prove** means something different: the proof failed, but the checker hasn't shown a way to break the rule.
+## License
 
-This is a research prototype. It accepts a small vocabulary, not arbitrary English. Unknown phrases, malformed tables and missing guarantees stop the build. Engineers need to review the meaning assigned to each phrase. Proving the model doesn't prove that a real lock, app or signature reader follows it.
-
-[MIT License](LICENSE)
+[MIT](LICENSE)
 
 *Because mostly harmless isn't a specification.*
