@@ -1,0 +1,83 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <pattern id="hatch" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(32)"><path d="M0 0V5" stroke="currentColor" stroke-width="1.6"/></pattern>
+    <pattern id="dots" width="4" height="4" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r=".8" fill="currentColor"/></pattern>
+    <path id="star" d="M0-9Q1-1 7 0Q1 1 0 9Q-1 1-7 0Q-1-1 0-9Z" fill="currentColor" stroke="none"/>
+    <g id="sky" fill="none" stroke="currentColor" stroke-width="1.5">
+      <use href="#star" x="37" y="73"/><use href="#star" x="75" y="38"/><use href="#star" x="260" y="123"/><use href="#star" x="218" y="161"/><use href="#star" x="109" y="181"/>
+      <path d="M25 121h8m-4-4v8m220-95h8m-4-4v8M67 158h10m-5-5v10M184 17h8m-4-4v8"/>
+      <circle cx="52" cy="102" r="2"/><circle cx="195" cy="174" r="2"/><circle cx="104" cy="24" r="1"/><circle cx="277" cy="88" r="1"/>
+    </g>
+    <g id="pepper" fill="var(--red)" stroke="currentColor" stroke-width="1.7"><circle r="10"/><path fill="url(#dots)" d="M-10 0A10 10 0 0 0 10 0Q1 8-10 0"/><path d="M-5-2l3-3m4 8 2-2" stroke-width="1.3"/></g>
+    <g id="coin" stroke="currentColor" stroke-width="2" fill="var(--sheet)"><ellipse cx="0" cy="4" rx="18" ry="14" fill="url(#hatch)"/><ellipse rx="18" ry="14" fill="var(--sheet)"/><ellipse rx="13" ry="10" fill="none"/><path d="M1-7v14m4-11c-8-4-14 3-5 4s2 9-6 4" fill="none"/></g>
+    <g id="pillar" fill="var(--sheet)" stroke="currentColor" stroke-width="2"><path d="M0 0H19V5H17L18 60H20V66H-1V60H1L2 5H0Z"/><path d="M7 10v45m5-45v45M2 5h15M1 60h17"/><path d="M3 6H5V59H2Z" fill="currentColor"/></g>
+    <path id="earthBall" d="M0-61a61 61 0 1 1 0 122a61 61 0 1 1 0-122"/>
+    <clipPath id="globe"><use href="#earthBall"/></clipPath>
+  </defs>
+  <symbol id="planet" viewBox="0 0 40 36"><g stroke="currentColor" stroke-width="2.6" fill="none"><circle cx="19" cy="18" r="12"/><path d="M7 18C-9 31 9 31 24 22S44 6 30 10M13 16l4 4 9-12"/></g><use href="#star" transform="translate(34 5) scale(.5)"/></symbol>
+  <symbol id="seal" viewBox="0 0 30 30"><path d="M15 2l4 3 5 .4.6 5 3.2 4.6-3.2 4.6-.6 5-5 .4-4 3-4-3-5-.4-.6-5L2 15l3.4-4.6.6-5L11 5Z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M9 15l4 4 8-8" fill="none" stroke="currentColor" stroke-width="2.4"/></symbol>
+  <symbol id="restaurant-art" viewBox="0 0 300 196">
+    <use href="#sky"/>
+    <g transform="translate(141 101) rotate(-19)" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.3">
+      <ellipse rx="139" ry="26" stroke-width="1.6"/><ellipse rx="131" ry="19" stroke-width="1" stroke-dasharray="1 5"/>
+      <path d="M78 11A77 72 0 1 1 41-57L1 3Z" fill="var(--sheet)"/>
+      <path d="M78 11A77 72 0 0 1-76 6V-3A77 72 0 0 0 77 3Z" fill="url(#hatch)"/>
+      <path d="M77 3A77 72 0 1 1 41-61L0-4Z" fill="var(--sheet)"/>
+      <path d="M61 3C60 35 33 58 2 57Q-37 60-54 25C-67 13-65-23-50-35Q-20-79 32-49L0-4L21-2Q26-2 26 6V14Q29 19 32 14V3Q32-2 40 0Z" fill="#fac86a"/>
+      <path d="M-67 10Q-72-4-66-22m4-8 3-5M-44 48q12 11 31 13m26 1q17-3 27-12M-29-62q17-8 37-6m48 104 5-8" stroke-width="1.5"/>
+      <use href="#pepper" x="-38" y="-23"/><use href="#pepper" x="-42" y="14"/><use href="#pepper" x="-3" y="-42"/><use href="#pepper" x="-11" y="4"/><use href="#pepper" x="13" y="36"/><use href="#pepper" x="46" y="14"/>
+      <path d="M-22-40q6 1 8 7m-12 15q5-4 10 0M-32 31l4 1 2 5m27-16-5 4m15-46 6-5m-8 11 2-3m-44 21 3-2m59 36 4-4M-14 40l5 4m-29-51 1-3"/>
+      <g transform="translate(37 -9) rotate(9)"><path d="M0 0L45-64Q78-44 78 1L0 8Z" fill="var(--sheet)"/><path d="M0 0L43-70Q77-52 78-7Z" fill="var(--sheet)"/><path d="M0 0L36-59Q63-43 64-5L30-2Q24-1 24 6V8Q20 14 17 9V4Q17-2 13-1Z" fill="#fac86a"/><use href="#pepper" x="39" y="-26"/><path d="M55-51q10 10 12 23m-37 14 4 1m13-33 4 5" stroke-width="1.6"/></g>
+      <path d="M-136 5C-110 34 106 34 136 5" stroke="var(--sheet)" stroke-width="6"/><path d="M-137 4C-110 34 110 34 137 4" stroke-width="2"/>
+      <circle cx="-112" cy="16" r="6" fill="var(--blue)"/>
+    </g>
+  </symbol>
+  <symbol id="bank-art" viewBox="0 0 300 196">
+    <use href="#sky"/>
+    <g transform="rotate(-8 152 94)" stroke="currentColor" stroke-linejoin="round" stroke-width="2.5" fill="var(--sheet)">
+      <path d="M74 67L165 15 231 67V76H74Z"/><path d="M74 67H231L151 15Z"/><path d="M94 61L151 25 207 61Z" fill="url(#hatch)"/>
+      <circle cx="151" cy="46" r="15"/><path d="M151 37V55m6-14c-10-4-17 4-6 5s2 9-6 5" fill="none"/>
+      <path d="M83 76H221V142H83Z" fill="url(#dots)"/><use href="#pillar" x="85" y="76"/><use href="#pillar" x="122" y="76"/><use href="#pillar" x="161" y="76"/><use href="#pillar" x="198" y="76"/>
+      <path d="M77 142h148v8h8v8H69v-8h8Z"/><path d="M77 150h148"/>
+      <g transform="translate(75 177)"><path d="M0-19l-16 15L25-19m8 0L14-1l40-18m47 0L68-1l57-18m10 0-20 15 43-15" fill="#fac86a"/></g>
+      <use href="#coin" transform="translate(49 105) rotate(23)"/><use href="#coin" transform="translate(225 35) rotate(37)"/><use href="#coin" transform="translate(247 85) rotate(-32)"/>
+    </g>
+  </symbol>
+  <symbol id="earth-art" viewBox="0 0 300 196">
+    <use href="#sky"/>
+    <g stroke="currentColor" stroke-linejoin="round" fill="var(--sheet)" stroke-width="2.2">
+      <g transform="translate(126 111) rotate(-16)"><use href="#earthBall" fill="#bcd7ff"/>
+        <g clip-path="url(#globe)">
+          <path d="M-65-14L-43-48-26-41-17-45-20-28-30-31-32-21-19-11-12-19-1-10-12-3-22-6-21 4-4 8 1 18 12 19 6 25 5 34-4 33-5 48-15 58-19 31-29 26-31 16-25 8-48-7Z M-9-66L10-47 4-36-5-40-18-56Z M12-23L21-33 29-34 27-43 62-45 60 17 45 4 42-9 31-11 38-1 47 7 35 26 24 34 22 17 12 13 10-1 24-9 19-16 10-14Z" fill="#fac86a"/>
+          <path d="M-70 0Q-65 41-12 47T65-23V66H-70Z" fill="url(#hatch)" stroke="none"/>
+          <path d="M-69-27Q-5-4 66-26M-67 5Q-11 27 66 8M0-61Q-41-8 0 61Q41-7 0-61Z" fill="none" stroke-width="1" stroke-dasharray="3 3"/>
+        </g>
+      </g>
+      <path d="M218 9V65m9-56v56" stroke-width="3"/><circle cx="222" cy="63" r="8"/>
+      <circle cx="222" cy="97" r="29" fill="var(--red)"/><path d="M220 68Q259 104 206 121A29 29 0 1 0 220 68" fill="url(#hatch)"/><path d="M207 81q-6 5-6 12" stroke="var(--sheet)" stroke-width="4" stroke-linecap="round"/>
+      <path d="M172 70l-3-24 13 13 6-23 4 24M185 135l10 9m-17-3 5 10M75 41 59 28m28 6-4-13" fill="none"/>
+    </g>
+  </symbol>
+  <symbol id="towels-art" viewBox="0 0 300 196">
+    <use href="#sky"/>
+    <g transform="rotate(-13 146 99)" fill="var(--sheet)" stroke="currentColor" stroke-linejoin="round" stroke-width="2.4">
+      <path d="M76 37Q83 24 100 35L208 60Q233 63 221 116L213 151Q207 162 185 157L82 134Q61 129 65 96Z" fill="url(#hatch)"/>
+      <path d="M76 112Q69 136 91 141L203 166Q186 159 194 140L212 71Q218 53 239 70L222 119Q217 128 206 126L181 121Z"/>
+      <path d="M65 124Q81 100 81 62T99 30L225 59Q203 57 202 103T185 152Z"/>
+      <path d="M78 91L200 119 197 132 75 104Z M82 54L204 82 206 74 83 46Z" fill="#fac86a"/>
+      <path d="M70 115L192 143M73 109L195 137M82 61L202 89" stroke-width="1.3"/>
+      <path d="M69 125l-5 10m15-8-5 10m15-8-5 10m15-8-5 10m15-7-5 10m15-8-5 10m15-8-5 10m15-8-5 10m15-7-5 10m15-8-5 10m15-8-5 10m15-8-5 10"/>
+      <g transform="translate(141 90) rotate(12)"><circle r="15" fill="var(--red)"/><ellipse rx="27" ry="6" transform="rotate(-15)" fill="none"/></g>
+      <path d="M36 80h28M32 89h34M47 98h17M219 39h24M204 31h52" stroke-linecap="round"/>
+    </g>
+  </symbol>
+  <symbol id="dispatch" viewBox="0 0 36 32"><path d="M5 22h26l-3-10h-8l-3 6h-6l-3-5H3m19-1-2-6h5m5 7h3m-29 4h3M3 9h11V3H3z"/><circle cx="8" cy="24" r="4"/><circle cx="28" cy="24" r="4"/></symbol>
+  <symbol id="refund" viewBox="0 0 36 32"><path d="M4 12h26v16H4zm5 5h.2M25 23h.2M28 8V5H10m3-3-4 3 4 3"/><circle cx="17" cy="20" r="4"/></symbol>
+  <symbol id="cancel" viewBox="0 0 36 32"><path d="M7 25V3l3 2 4-2 4 2 4-2 4 2v10M11 10h10m-10 5h6M7 25l4-2 4 2 3-1"/><path d="M22 20l8 8m0-8-8 8"/></symbol>
+  <symbol id="deliver" viewBox="0 0 36 32"><path d="M3 12l18-7 12 9v5L15 27 3 17zm0 0 12 10 18-8M15 22v5"/><ellipse cx="18" cy="13.5" rx="6" ry="3"/></symbol>
+  <symbol id="undo" viewBox="0 0 24 24"><path d="M8 5L3 10l5 5m-4-5h10a5 5 0 0 1 0 10h-4"/></symbol>
+  <symbol id="reset" viewBox="0 0 24 24"><path d="M4 10a8 8 0 1 1 1 7M4 4v6h6"/></symbol>
+  <symbol id="hint" viewBox="0 0 24 24"><path d="M9 17c0-4-4-4-4-9a7 7 0 0 1 14 0c0 5-4 5-4 9zM10 21h4"/></symbol>
+  <symbol id="help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9 9a3 3 0 1 1 5 2l-2 2v1m0 3v.2"/></symbol>
+  <symbol id="arrow" viewBox="0 0 24 24"><path d="M3 12h17m-6-6 6 6-6 6"/></symbol>
+</svg>

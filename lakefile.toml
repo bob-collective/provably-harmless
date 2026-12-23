@@ -1,8 +1,22 @@
 name = "provably-harmless"
-defaultTargets = ["Door"]
+license = "MIT"
+defaultTargets = ["Bureau", "Door"]
 
 [[lean_lib]]
 name = "ProvablyHarmless"
+
+[[input_file]]
+name = "statutes"
+path = "Bureau.md"
+text = true
+
+[[lean_lib]]
+name = "Bureau"
+needs = ["statutes"]
+
+[[lean_exe]]
+name = "bureau"
+root = "PrintBureau"
 
 [[input_file]]
 name = "policy"
