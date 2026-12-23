@@ -3,6 +3,8 @@ import games from '../games.json' with { type: 'json' }
 import { nickname, points } from '../score.mjs'
 
 const path = 'scores.json'
+const hidden = new Set(process.env.HIDDEN_NAMES?.split(',').map(name => nickname(name)?.toLowerCase()))
+const visible = ({name}) => !hidden.has(name.toLowerCase())
 const reply = (data, status = 200) => Response.json(data, {status, headers: {'cache-control': 'no-store'}})
 
 function entry(body) {
@@ -20,9 +22,11 @@ function entry(body) {
 }
 
 async function leaderboard(player) {
+  if (player && !visible(player)) return reply(null, 403)
   for (let attempt = 0; attempt < 3; attempt++) {
     const file = await get(path, {access: 'private', useCache: false})
-    const scores = file ? await new Response(file.stream).json() : []
+    const stored = file ? await new Response(file.stream).json() : []
+    const scores = hidden.size ? stored.filter(visible) : stored
     if (!player) return reply(scores)
     const previous = scores.find(s => s.name.toLowerCase() === player.name.toLowerCase())
     if (previous?.score >= player.score) return reply(scores)

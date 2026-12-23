@@ -226,7 +226,7 @@ function scorecard() {
     <form id="enter">
       <label for="nickname">Name on the board</label>
       <div><input id="nickname" autocomplete="off" maxlength="20" required><button class="primary">Post score</button></div>
-      <p>We check your moves and keep only the best score per name. Other players see the name and score. Names aren’t reserved.</p>
+      <p>Use a nickname. Your name and score will be public. We check your moves and keep the best score per name. Names aren’t reserved.</p>
     </form>` : '<p>Find a loophole and fix the rule to post your first score.</p>'
   show(online ? 'Leaderboard' : 'Scorecard', `
     <dl id="tally">${personal}<div><dt>Total</dt><dd>${score}</dd></div></dl>
@@ -250,6 +250,14 @@ function scorecard() {
         ...(name && {method:'POST', headers:{'content-type':'application/json'},
           body:JSON.stringify({name, runs:records.map(r => r.run)})})
       })
+      if (result.status === 429) {
+        response.textContent = 'Too many scores at once. Give it a minute, then try again.'
+        return
+      }
+      if (result.status === 403 && name) {
+        response.textContent = 'That name isn’t available. Pick another.'
+        return
+      }
       if (result.status === 422) {
         response.textContent = 'These moves don’t solve the current cases. Refresh the game and try again.'
         return
