@@ -69,11 +69,20 @@ private def block (read : String → Spec (List String × α)) : Spec (Array α)
   spaces
   return rows
 
-def resolve (words : List (String × α)) (text : String) : Spec α := do
+private def resolveIn (column : Option String) (words : List (String × α)) (text : String) : Spec α := do
   match words.filter (·.1 == text) with
   | [(_, meaning)] => return meaning
-  | [] => failAt s!"unknown phrase '{text}'"
+  | [] =>
+    let message := s!"unknown phrase '{text}'"
+    match column with
+    | none => failAt message
+    | some name =>
+      let alternatives := ", ".intercalate (words.map fun (phrase, _) => s!"'{phrase}'")
+      failAt s!"{name}: {message}; valid alternatives: [{alternatives}]"
   | _ => failAt s!"ambiguous phrase '{text}'"
+
+def resolve (words : List (String × α)) (text : String) : Spec α :=
+  resolveIn none words text
 
 def bullets (read : String → Spec α) : Spec (Array α) := do
   block fun line => do
@@ -126,9 +135,12 @@ def transitions (name : Name) (type : Term) (states events actions : Words) : Sp
   let rows ← table ["Current state", "Event", "Next state", "Action"] 2 fun cells => do
     let [s, e, n, a] := cells | failAt "expected a transition"
     let src ← get
-    let rule : Rule := ⟨s!"{src.file}:{src.pos + 1}", s, e, n, a, ← resolve events e⟩
+    let input ← resolveIn (some "Event") events e
+    let rule : Rule := ⟨s!"{src.file}:{src.pos + 1}", s, e, n, a, input⟩
     let output ← if a == "None" then `(none) else `(some $(← resolve actions a))
-    return (rule, #[← resolve states s, rule.input], ← `(($(← resolve states n), $output)))
+    let current ← resolveIn (some "Current state") states s
+    let next ← resolveIn (some "Next state") states n
+    return (rule, #[current, rule.input], ← `(($next, $output)))
   paragraph "All other events leave the state unchanged and perform no action."
   let (rules, branches) := rows.unzip
   modify fun s => { s with rules }
