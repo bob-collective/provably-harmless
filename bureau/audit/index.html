@@ -22,8 +22,8 @@
         <p id="story">The bank has hired you to prove its books balance. It would rather you didn’t count the money afterwards.</p>
       </div>
       <section class="step" aria-labelledby="write">
-        <h2 id="write">1. Write the split</h2>
-        <p>Check all 256 deposits. Once a check passes, pick one deposit and count the two balances yourself. You win only if that full sum differs from the deposit.</p>
+        <h2 id="write">1. Pick a split</h2>
+        <p>Get the bank to sign off on a split. Then try to find a deposit where the two accounts hold more or less than you put in.</p>
         <div class="controls">
           <label>Round
             <select id="round">
@@ -31,7 +31,7 @@
               <option value="audit">Audit · full count</option>
             </select>
           </label>
-          <label id="specimens" hidden>Rust specimen <select id="specimen" disabled></select></label>
+          <label id="specimens" hidden>Rust program <select id="specimen" disabled></select></label>
         </div>
         <p id="claim"><a id="rule" href="Practice.md">Read the Markdown guarantee</a> <span id="statement"></span></p>
         <details>
@@ -40,7 +40,9 @@
         </details>
         <label for="source">Rust source</label>
         <textarea id="source" rows="6" readonly spellcheck="false" autocapitalize="off" autocomplete="off" aria-describedby="instructions"></textarea>
-        <p id="instructions" class="proof-note"></p>
+        <p id="instructions" class="proof-note"><span id="check-note"></span>
+          <a id="local-play" href="https://github.com/bob-collective/provably-harmless#the-surprise-audit" hidden>Write your own Rust locally</a>
+        </p>
         <button id="prove" class="primary" disabled>Check all 256 deposits</button>
         <p id="status" role="status" aria-atomic="true"></p>
         <div id="evidence" hidden>
@@ -53,7 +55,7 @@
       </section>
       <section class="step" aria-labelledby="count">
         <h2 id="count">2. Count the money</h2>
-        <p>Run the same Wasm once more in a separate browser worker. The worker counts the full sum, even in practice.</p>
+        <p>Your browser runs the same compiled program for the deposit you pick and adds up both balances in full, even in practice.</p>
         <div class="controls">
           <label for="deposit">Deposit <input id="deposit" type="number" min="0" max="255" step="1" inputmode="numeric" placeholder="0–255" required disabled></label>
           <button id="replay" class="primary" disabled>Run it again</button>
@@ -64,7 +66,7 @@
         <div><svg aria-hidden="true"><use href="#seal"/></svg><span><b>What Lean checks</b>The Markdown claim is checked against the 256 recorded pairs. That does not prove Rust, the compiler, or either Wasm engine correct.</span></div>
       </footer>
     </article>
-    <aside><span>Galactic Bureau of Technical Correctness</span><a href="https://github.com/bob-collective/provably-harmless#the-surprise-audit">Play with your own Rust locally</a></aside>
+    <aside><span>Galactic Bureau of Technical Correctness</span></aside>
   </main>
   <script type="module" src="page.mjs"></script>
 </body>

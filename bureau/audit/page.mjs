@@ -160,10 +160,14 @@ replay.onclick = () => {
 
 try {
   if (local) {
+    $('write').textContent = '1. Write the split'
     source.readOnly = false
     source.value = honest
-    $('instructions').textContent = 'Write fn split(deposit: u8) -> (u8, u8). Your function must return two balances for every deposit.'
+    $('check-note').textContent = 'Write fn split(deposit: u8) -> (u8, u8). Your function must return two balances for every deposit.'
   } else {
+    $('check-note').textContent = 'Before publishing, we compiled both programs and used Lean to check each round’s claim against the results for all 256 deposits. Your browser checks the published files against the receipt without running Lean.'
+    $('local-play').hidden = false
+    prove.textContent = 'Check published results'
     for (const sample of await (await get('specimens.json', AbortSignal.timeout(8000))).json()) {
       specimens.set(sample.id, sample)
       specimen.add(new Option(sample.label, sample.id))
@@ -171,7 +175,6 @@ try {
     $('specimens').hidden = false
     specimen.disabled = false
     specimen.onchange()
-    $('instructions').textContent = 'Choose a specimen. Its Rust was compiled and checked with Lean at publication; this page only reads the evidence and replays the Wasm.'
   }
   ready = true
   prove.disabled = false
