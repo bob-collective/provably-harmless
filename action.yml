@@ -1,0 +1,27 @@
+name: Provably Harmless
+description: Check Rust code against your privacy policy and terms of service
+inputs:
+  token:
+    description: Publishes the check run. The job needs `checks: write`.
+    default: ${{ github.token }}
+runs:
+  using: composite
+  steps:
+    - name: Install Lean and the compiler plugin
+      shell: bash
+      run: |
+        command -v lake || { curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none; echo "$HOME/.elan/bin" >> "$GITHUB_PATH"; }
+        cd "$GITHUB_ACTION_PATH/policy/extract" && rustup show active-toolchain || rustup toolchain install
+    # The code being checked runs its build scripts here, so this step gets no token.
+    - name: Check the code against the policies
+      shell: bash
+      run: node "$GITHUB_ACTION_PATH/policy/harmless.mjs" check . || test -f "$HARMLESS_WORK/report.json"
+      env:
+        HARMLESS_WORK: ${{ runner.temp }}/harmless
+    - name: Publish the result
+      shell: bash
+      run: node "$GITHUB_ACTION_PATH/policy/github.mjs" "$RUNNER_TEMP/harmless/report.json"
+      env:
+        GITHUB_TOKEN: ${{ inputs.token }}
+        HARMLESS_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        HARMLESS_BASE: ${{ github.event.pull_request.base.sha }}

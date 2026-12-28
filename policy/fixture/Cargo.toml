@@ -1,0 +1,21 @@
+[package]
+name = "library"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+mail = { path = "vendor/mail" }
+store = { path = "vendor/store" }
+telemetry = { path = "vendor/telemetry" }
+
+[features]
+# Each feature breaks one promise in Privacy.md or Terms.md. The last adds data nobody has classified.
+leak-email = []
+leak-address = []
+skip-check = []
+long-loans = []
+second-email = []
+
+[workspace]
+exclude = ["vendor"]
