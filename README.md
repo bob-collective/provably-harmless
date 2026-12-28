@@ -156,11 +156,13 @@ The command returns `0` for a match, `1` for missing, extra, changed or repeated
 
 ### Games
 
-[Play four puzzles](https://provably-harmless.vercel.app/) (team sign-in) or [play offline](https://github.com/bob-collective/provably-harmless/releases/latest/download/index.html). Find a loophole in the [rules](Bureau.md), fix it, then try the same trick again. Run `lake exe bureau` and open `.lake/bureau/public/index.html` to play locally. The optional online leaderboard checks your moves against the same Lean-generated tables before posting your nickname and score.
+[Play four puzzles](https://provably-harmless.vercel.app/) or [play offline](https://github.com/bob-collective/provably-harmless/releases/latest/download/index.html). Find a loophole in the [rules](Bureau.md), fix it, then try the same trick again. Run `lake exe bureau` and open `.lake/bureau/public/index.html` to play locally. The optional online leaderboard checks your moves against the same Lean-generated tables before posting your nickname and score.
 
 ### The surprise audit
 
-The Bank of Improbable Wealth wants you to check a Rust `fn split(deposit: u8) -> (u8, u8)`. [Practice](bureau/audit/Practice.md) checks what the old till displays: the sum modulo 256. The [real audit](bureau/audit/Audit.md) checks the full sum. After a successful check of all 256 deposits, pick one to replay. Can the books pass while the money doesn’t add up?
+Try [The surprise audit](https://provably-harmless.vercel.app/audit/) in your browser with either of two ready-to-run Rust programs, or follow the local instructions below to write your own.
+
+The Bank of Improbable Wealth wants you to check a Rust `fn split(deposit: u8) -> (u8, u8)`. For every deposit from 0 to 255, [practice](bureau/audit/Practice.md) checks that the old till’s total (the sum of the two balances modulo 256) equals the deposit. The [real audit](bureau/audit/Audit.md) checks that the full sum equals the deposit instead. After a successful check, pick a deposit to count again. Can the books pass while the money doesn’t add up?
 
 <details>
 <summary>Play with your own Rust or publish the static challenge</summary>
