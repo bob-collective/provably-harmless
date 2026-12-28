@@ -1,0 +1,17 @@
+
+.step { padding: 20px 0 }
+.step + .step { border-top: 1px solid var(--rule) }
+.step p, .step details { margin: 8px 0 }
+.step a, aside a { color: var(--blue); text-decoration: underline }
+#statement { display: block; margin-top: 4px }
+.controls { display: flex; flex-wrap: wrap; align-items: end; gap: 8px 18px; margin: 12px 0 }
+.step label { display: block; font-weight: 650 }
+.step label :is(input, select) { display: block; margin-top: 4px }
+.step :is(input, select, textarea) { border: 1px solid #878a92; border-radius: 5px; background: white; color: var(--ink); padding: 8px; font: inherit; max-width: 100% }
+#deposit { width: 6rem }
+#source { width: 100%; margin-top: 4px; font: 16px/1.45 var(--mono); resize: vertical }
+#source[readonly] { background: #f6f4ee }
+#evidence { font-size: 14px; padding: 4px 12px; border-left: 3px solid var(--blue); background: #edf2ff; overflow-wrap: anywhere }
+#status, #finding { font-weight: 650 }
+#finding.win { color: var(--rust) }
+summary { cursor: pointer; color: var(--blue) }
