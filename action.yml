@@ -2,7 +2,7 @@ name: Provably Harmless
 description: Check Rust code against your privacy policy and terms of service
 inputs:
   token:
-    description: Publishes the check run. The job needs `checks: write`.
+    description: 'Publishes the check run. The job needs `checks: write`.'
     default: ${{ github.token }}
 runs:
   using: composite
