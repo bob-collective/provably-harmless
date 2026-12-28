@@ -158,6 +158,39 @@ The command returns `0` for a match, `1` for missing, extra, changed or repeated
 
 [Play four puzzles](https://provably-harmless.vercel.app/) (team sign-in) or [play offline](https://github.com/bob-collective/provably-harmless/releases/latest/download/index.html). Find a loophole in the [rules](Bureau.md), fix it, then try the same trick again. Run `lake exe bureau` and open `.lake/bureau/public/index.html` to play locally. The optional online leaderboard checks your moves against the same Lean-generated tables before posting your nickname and score.
 
+### The surprise audit
+
+The Bank of Improbable Wealth wants you to check a Rust `fn split(deposit: u8) -> (u8, u8)`. [Practice](bureau/audit/Practice.md) checks what the old till displays: the sum modulo 256. The [real audit](bureau/audit/Audit.md) checks the full sum. After a successful check of all 256 deposits, pick one to replay. Can the books pass while the money doesn’t add up?
+
+<details>
+<summary>Play with your own Rust or publish the static challenge</summary>
+
+From the repository root, use the pinned Lean toolchain (via elan), Node.js 26, and a running Linux Docker engine with CPU and memory limits enabled. Your user must be able to run Docker. Build the image once (network access is needed for the base images and Rust’s Wasm target):
+
+```sh
+lake build
+docker build -t bureau-audit bureau/audit
+```
+
+Start local play and open <http://127.0.0.1:8412/audit/> in a recent browser with WebAssembly and Web Workers. Don’t expose the loopback server publicly.
+
+```sh
+node bureau/audit/audit.mjs serve
+```
+
+Each check compiles once in a networkless, resource-limited container without host mounts, then records each pair from a fresh Wasm instance. Lean checks the selected Markdown guarantee against that table, not the correctness of Rust, the compiler, or the execution engines. The downloadable Lean receipt records the Rust and Wasm SHA-256 digests and the checked table. The page checks those bindings before replaying the same bytes in a separate, time-limited browser worker. The digests are not signatures. To inspect the proof, run `lake env lean /path/to/audit-receipt.lean` from the repository root; a rejected guarantee reports its counterexample and exits nonzero. Use `sha256sum /path/to/split.wasm` to compare the binary with the receipt.
+
+To publish, build the usual Bureau and then run the optional static build (same prerequisites):
+
+```sh
+lake exe bureau
+node bureau/audit/audit.mjs build
+```
+
+Serve `.lake/bureau/public` over HTTPS (or `python3 -m http.server 8000 --bind 127.0.0.1 --directory .lake/bureau/public` for a local preview). The build adds the Bank link and writes `/audit/` with Rust specimens compiled and checked by the same verifier. That page serves static files only and doesn’t change scores. The ordinary Bureau build and offline download remain unchanged.
+
+</details>
+
 ## License
 
 [MIT](LICENSE)
