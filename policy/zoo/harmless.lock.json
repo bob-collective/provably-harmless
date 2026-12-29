@@ -1,0 +1,51 @@
+{
+  "data": {
+    "secret": {
+      "is": [
+        {
+          "field": "zoo::Person.secret"
+        }
+      ],
+      "words": [
+        "secret"
+      ],
+      "not": []
+    }
+  },
+  "recipients": {
+    "telemetry": [
+      {
+        "call": "telemetry::capture"
+      }
+    ]
+  },
+  "promises": [
+    {
+      "id": "secret",
+      "policy": 0,
+      "sentences": [
+        0
+      ],
+      "reads": "A person's secret never reaches telemetry.",
+      "never": {
+        "data": [
+          "secret"
+        ],
+        "recipients": [
+          "telemetry"
+        ]
+      },
+      "says": "We never share a secret.",
+      "verdict": "broken"
+    }
+  ],
+  "outside": [],
+  "policies": [
+    {
+      "from": "Privacy.md",
+      "sentences": [
+        "ce815c48141c"
+      ]
+    }
+  ]
+}

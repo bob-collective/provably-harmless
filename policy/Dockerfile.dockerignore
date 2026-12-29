@@ -1,0 +1,8 @@
+*
+!lean-toolchain
+!lakefile.toml
+!lake-manifest.json
+!ProvablyHarmless
+!policy
+policy/extract/target
+policy/fixture

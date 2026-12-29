@@ -1,0 +1,311 @@
+{
+  "policies": [
+    {
+      "from": "Privacy.md",
+      "sentences": [
+        "54a57c3147c4",
+        "895b186c0e1a",
+        "744138921200",
+        "c316cff4c26c",
+        "37d16b612080",
+        "4d1dd621433f",
+        "f78f68003e89",
+        "6ec03d8a0ee2",
+        "3fc2334e5b29",
+        "f086719091cb"
+      ]
+    },
+    {
+      "from": "Terms.md",
+      "sentences": [
+        "ede548996483",
+        "ff011b9b5308",
+        "6e33720a383c",
+        "96fc84941181"
+      ]
+    }
+  ],
+  "data": {
+    "email address": {
+      "is": [
+        {
+          "field": "library::Reader.email"
+        }
+      ],
+      "words": [
+        "email",
+        "mail address"
+      ],
+      "not": []
+    },
+    "IP address": {
+      "is": [
+        {
+          "field": "library::Request.address"
+        }
+      ],
+      "words": [
+        "ip",
+        "address",
+        "remote addr",
+        "network address"
+      ],
+      "not": []
+    },
+    "page visited": {
+      "is": [
+        {
+          "field": "library::Request.path"
+        }
+      ],
+      "words": [
+        "path",
+        "page",
+        "url"
+      ],
+      "not": []
+    },
+    "error": {
+      "is": [
+        {
+          "type": "library::Refused"
+        },
+        {
+          "field": "library::Refused.open"
+        }
+      ],
+      "words": [
+        "error",
+        "refused"
+      ],
+      "not": []
+    },
+    "reader id": {
+      "is": [
+        {
+          "field": "library::Reader.id"
+        }
+      ],
+      "words": [
+        "id",
+        "reader id"
+      ],
+      "not": []
+    },
+    "age": {
+      "is": [
+        {
+          "field": "library::Reader.age"
+        }
+      ],
+      "words": [
+        "age"
+      ],
+      "not": []
+    }
+  },
+  "recipients": {
+    "telemetry provider": [
+      {
+        "call": "telemetry::capture"
+      }
+    ],
+    "mail provider": [
+      {
+        "call": "mail::send"
+      }
+    ],
+    "loan store": [
+      {
+        "call": "store::save"
+      },
+      {
+        "call": "store::count"
+      }
+    ]
+  },
+  "promises": [
+    {
+      "id": "email-used-for-loan-mail",
+      "policy": 0,
+      "sentences": [
+        3
+      ],
+      "reads": "The reader's email address is given to the mail provider to write to them about their loans.",
+      "does": {
+        "data": "email address",
+        "recipient": "mail provider"
+      },
+      "says": "We use your email address to write to you about your loans.",
+      "verdict": "found"
+    },
+    {
+      "id": "email-never-to-telemetry",
+      "policy": 0,
+      "sentences": [
+        4
+      ],
+      "reads": "The reader's email address never reaches the telemetry provider.",
+      "never": {
+        "data": [
+          "email address"
+        ],
+        "recipients": [
+          "telemetry provider"
+        ]
+      },
+      "says": "We never send your email address to our telemetry provider.",
+      "verdict": "proved"
+    },
+    {
+      "id": "telemetry-gets-error",
+      "policy": 0,
+      "sentences": [
+        5
+      ],
+      "reads": "When something goes wrong, the error is sent to the telemetry provider.",
+      "does": {
+        "data": "error",
+        "recipient": "telemetry provider"
+      },
+      "says": "When something goes wrong, we report the error and the page you were on to our telemetry provider.",
+      "verdict": "found"
+    },
+    {
+      "id": "telemetry-gets-page",
+      "policy": 0,
+      "sentences": [
+        5
+      ],
+      "reads": "When something goes wrong, the page the reader was on is sent to the telemetry provider.",
+      "does": {
+        "data": "page visited",
+        "recipient": "telemetry provider"
+      },
+      "says": "When something goes wrong, we report the error and the page you were on to our telemetry provider.",
+      "verdict": "found"
+    },
+    {
+      "id": "telemetry-report-contents",
+      "policy": 0,
+      "sentences": [
+        5
+      ],
+      "reads": "The error and the page are the data the policy lists as given to the telemetry provider.",
+      "lists": {
+        "recipient": "telemetry provider",
+        "data": [
+          "error",
+          "page visited"
+        ]
+      },
+      "says": "When something goes wrong, we report the error and the page you were on to our telemetry provider.",
+      "verdict": "broken"
+    },
+    {
+      "id": "address-never-to-telemetry",
+      "policy": 0,
+      "sentences": [
+        6
+      ],
+      "reads": "The reader's network address never reaches the telemetry provider.",
+      "never": {
+        "data": [
+          "IP address"
+        ],
+        "recipients": [
+          "telemetry provider"
+        ]
+      },
+      "says": "The report never contains your network address.",
+      "verdict": "proved"
+    },
+    {
+      "id": "borrowing-rule",
+      "policy": 1,
+      "sentences": [
+        1,
+        2
+      ],
+      "reads": "A loan is recorded only if the reader has fewer than five open loans, no loan more than 30 days overdue, and is at least 18 if the title is marked 18+.",
+      "rule": {
+        "entry": "library::lend::{closure}",
+        "action": [
+          {
+            "call": "store::save"
+          }
+        ],
+        "within": [],
+        "inputs": {
+          "open": {
+            "of": "store::count(\"loans\""
+          },
+          "overdue": {
+            "of": "overdue_days"
+          },
+          "adult": {
+            "of": "library::is_adult_title("
+          },
+          "age": {
+            "of": "library::Reader.age("
+          }
+        },
+        "allow": "open < 5 ∧ overdue ≤ 30 ∧ (adult = 0 ∨ age ≥ 18)"
+      },
+      "says": "You can borrow a book unless you already have five open loans or one of your loans is more than 30 days overdue. Titles marked 18+ are for readers aged 18 and over.",
+      "verdict": "proved"
+    }
+  ],
+  "outside": [
+    {
+      "policy": 0,
+      "sentences": [
+        0
+      ],
+      "because": "Heading."
+    },
+    {
+      "policy": 0,
+      "sentences": [
+        1
+      ],
+      "because": "Describes what the service is; it promises nothing about data or conduct."
+    },
+    {
+      "policy": 0,
+      "sentences": [
+        2
+      ],
+      "because": "A general statement of attitude that names no data, recipient or condition code could break."
+    },
+    {
+      "policy": 0,
+      "sentences": [
+        7
+      ],
+      "because": "Depends on how staff keep their desks, which no code controls."
+    },
+    {
+      "policy": 0,
+      "sentences": [
+        8,
+        9
+      ],
+      "because": "Contact details."
+    },
+    {
+      "policy": 1,
+      "sentences": [
+        0
+      ],
+      "because": "Heading."
+    },
+    {
+      "policy": 1,
+      "sentences": [
+        3
+      ],
+      "because": "Choice of governing law, a legal matter that no code carries out."
+    }
+  ]
+}
