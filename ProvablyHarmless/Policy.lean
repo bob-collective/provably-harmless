@@ -237,6 +237,9 @@ structure Link where
   index : Nat
 
 structure Loaded where
+  /-- The graph is these parts, one after the other. The kernel checks each on its own, because it
+  keeps everything it computes until a check ends. -/
+  parts : List Name
   size : Nat
   next : Std.HashMap Nat (Array Link)
 
@@ -278,15 +281,25 @@ elab "#graph " name:ident " from " path:str : command => do
       edges := edges.push (pair natType natType (nat offset) (nat target))
     rows := rows.push (pair natType edgesType (nat base) (list edgeType edges))
   let id := (← getCurrNamespace) ++ name.getId
-  let value := list (pairType natType edgesType) rows
-  let decl := .defnDecl
-    { name := id, levelParams := [], type := mkConst ``Graph, value, hints := .regular 0, safety := .safe }
-  match (← getEnv).addDeclCore 0 0 decl none with
-  | .ok env => setEnv env
-  | .error e => throwError e.toMessageData {}
+  let define (n : Name) (value : Expr) (height : UInt32) : CommandElabM Unit := do
+    let decl := .defnDecl
+      { name := n, levelParams := [], type := mkConst ``Graph, value, hints := .regular height, safety := .safe }
+    match (← getEnv).addDeclCore 0 0 decl none with
+    | .ok env => setEnv env
+    | .error e => throwError e.toMessageData {}
+  let mut parts := []
+  for i in [0:rows.size / 64 + 1] do
+    let part := id ++ .mkSimple s!"part{i + 1}"
+    define part (list (pairType natType edgesType) (rows.extract (64 * i) (64 * (i + 1)))) 0
+    setReducibilityStatus part .irreducible
+    parts := part :: parts
+  let append (part : Name) (rest : Expr) : Expr :=
+    mkApp3 (mkConst ``List.append [0]) (pairType natType edgesType) (mkConst part) rest
+  define id (parts.tail.foldl (fun rest part => append part rest) (mkConst parts.head!)) 1
+  parts := parts.reverse
   -- Only the kernel should ever look inside.
   setReducibilityStatus id .irreducible
-  loaded.modify (·.insert id { size, next })
+  loaded.modify (·.insert id { parts, size, next })
 
 private structure Search where
   /-- Reached places, as bits. -/
@@ -350,8 +363,29 @@ private def keep (name : Name) (reached : Nat) : CommandElabM (Name × Name) := 
   match (← getEnv).addDeclCore 0 0 decl none with
   | .ok env => setEnv env
   | .error e => throwError e.toMessageData {}
-  addTheorem proof (mkApp2 (mkConst ``Keeps) (mkConst set) (mkConst name))
-    (mkApp3 (mkConst ``keeps_of_closed) (mkConst set) (mkConst name) (refl (bool true) (mkConst ``Bool)))
+  let some known := (← loaded.get).find? name | throwError "unknown graph {name}"
+  -- The parts do not depend on each other, so the kernel can check them side by side.
+  let env ← getEnv
+  let checks := known.parts.reverse.map fun part =>
+    let n := proof ++ part.componentsRev.head!
+    let type := mkApp2 (mkConst ``Keeps) (mkConst set) (mkConst part)
+    let value := mkApp3 (mkConst ``keeps_of_closed) (mkConst set) (mkConst part) (refl (bool true) (mkConst ``Bool))
+    let decl := Declaration.thmDecl { name := n, levelParams := [], type, value }
+    (part, n, decl, Task.spawn fun _ => (env.addDeclCore 0 0 decl none).map fun _ => ())
+  let mut whole : Option (Expr × Expr) := none
+  for (part, n, decl, check) in checks do
+    if let .error e := check.get then throwError "{n}: the kernel rejected the proof\n{e.toMessageData {}}"
+    match (← getEnv).addDeclCore 0 0 decl none (doCheck := false) with
+    | .ok env => setEnv env
+    | .error e => throwError e.toMessageData {}
+    let graph := mkConst part
+    whole := some <| match whole with
+      | none => (graph, mkConst n)
+      | some (rest, keeps) =>
+        (mkApp3 (mkConst ``List.append [0]) (pairType natType edgesType) graph rest,
+          mkApp5 (mkConst ``keeps_append) (mkConst set) graph rest (mkConst n) keeps)
+  let some (_, value) := whole | throwError "empty graph {name}"
+  addTheorem proof (mkApp2 (mkConst ``Keeps) (mkConst set) (mkConst name)) value
   kept.modify (·.insert (name, reached) (set, proof))
   return (set, proof)
 

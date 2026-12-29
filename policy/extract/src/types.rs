@@ -25,8 +25,18 @@ const HANDLES: &[&str] = &[
 
 /// Types that let a shared reference write.
 const SHARED: &[&str] = &[
-    "Mutex", "RwLock", "RefCell", "Cell", "OnceCell", "OnceLock", "UnsafeCell", "DashMap", "Cache",
-    "Sender", "UnboundedSender", "SyncSender",
+    "Mutex",
+    "RwLock",
+    "RefCell",
+    "Cell",
+    "OnceCell",
+    "OnceLock",
+    "UnsafeCell",
+    "DashMap",
+    "Cache",
+    "Sender",
+    "UnboundedSender",
+    "SyncSender",
 ];
 
 pub struct Types<'tcx> {
@@ -51,11 +61,18 @@ pub struct Holds {
 
 impl<'tcx> Types<'tcx> {
     pub fn new(tcx: TyCtxt<'tcx>, workspace: &HashSet<String>) -> Self {
-        Self { tcx, workspace: workspace.clone(), paths: HashMap::new() }
+        Self {
+            tcx,
+            workspace: workspace.clone(),
+            paths: HashMap::new(),
+        }
     }
 
     pub fn is_own(&self, id: DefId) -> bool {
-        id.is_local() || self.workspace.contains(self.tcx.crate_name(id.krate).as_str())
+        id.is_local()
+            || self
+                .workspace
+                .contains(self.tcx.crate_name(id.krate).as_str())
     }
 
     pub fn path(&mut self, id: DefId) -> String {
@@ -92,12 +109,16 @@ impl<'tcx> Types<'tcx> {
         if ty.has_escaping_bound_vars() {
             return ty;
         }
-        self.tcx.try_normalize_erasing_regions(env, ty::Unnormalized::new_wip(ty)).unwrap_or(ty)
+        self.tcx
+            .try_normalize_erasing_regions(env, ty::Unnormalized::new_wip(ty))
+            .unwrap_or(ty)
     }
 
     pub fn is_handle(&mut self, ty: Ty<'tcx>) -> bool {
         let ty = ty.peel_refs();
-        let ty::Adt(adt, args) = ty.kind() else { return false };
+        let ty::Adt(adt, args) = ty.kind() else {
+            return false;
+        };
         let path = self.path(adt.did());
         if path == "core::pin::Pin" {
             return args.types().next().is_some_and(|ty| self.is_handle(ty));
@@ -113,7 +134,8 @@ impl<'tcx> Types<'tcx> {
                 // A type that borrows, such as `MutexGuard<'_, T>` or `Entry<'_, K, V>`, may write back.
                 ty::Adt(adt, args) => {
                     !self.is_own(adt.did())
-                        && (SHARED.contains(&self.tcx.item_name(adt.did()).as_str()) || args.regions().next().is_some())
+                        && (SHARED.contains(&self.tcx.item_name(adt.did()).as_str())
+                            || args.regions().next().is_some())
                 }
                 _ => false,
             },
@@ -125,13 +147,23 @@ impl<'tcx> Types<'tcx> {
     /// says nothing: a workspace struct, a closure, or a container of only those.
     pub fn inert(&self, ty: Ty<'tcx>) -> bool {
         match *ty.kind() {
-            ty::Bool | ty::Never | ty::Closure(..) | ty::Coroutine(..) | ty::CoroutineClosure(..) | ty::FnDef(..) => true,
-            ty::Ref(_, ty, _) | ty::RawPtr(ty, _) | ty::Slice(ty) | ty::Array(ty, _) => self.inert(ty),
+            ty::Bool
+            | ty::Never
+            | ty::Closure(..)
+            | ty::Coroutine(..)
+            | ty::CoroutineClosure(..)
+            | ty::FnDef(..) => true,
+            ty::Ref(_, ty, _) | ty::RawPtr(ty, _) | ty::Slice(ty) | ty::Array(ty, _) => {
+                self.inert(ty)
+            }
             ty::Tuple(types) => types.iter().all(|ty| self.inert(ty)),
             ty::Adt(adt, args) => {
                 let name = self.tcx.item_name(adt.did());
                 self.is_own(adt.did())
-                    || matches!(name.as_str(), "Global" | "RandomState" | "PhantomData" | "Infallible")
+                    || matches!(
+                        name.as_str(),
+                        "Global" | "RandomState" | "PhantomData" | "Infallible"
+                    )
                     || args.types().next().is_some() && args.types().all(|ty| self.inert(ty))
             }
             _ => false,
@@ -140,7 +172,9 @@ impl<'tcx> Types<'tcx> {
 
     /// The success and error types of a `Result`, also inside `Option` or `Poll`.
     pub fn halves(&self, ty: Ty<'tcx>) -> Option<(Ty<'tcx>, Ty<'tcx>)> {
-        let ty::Adt(adt, args) = ty.peel_refs().kind() else { return None };
+        let ty::Adt(adt, args) = ty.peel_refs().kind() else {
+            return None;
+        };
         match self.tcx.item_name(adt.did()).as_str() {
             _ if adt.did().is_local() => None,
             "Result" if args.types().count() == 2 => Some((args.type_at(0), args.type_at(1))),
@@ -159,8 +193,12 @@ impl<'tcx> Types<'tcx> {
             ty::Adt(_, args) => {
                 let empty = !ty.has_param()
                     && !ty.has_aliases()
-                    && self.tcx.layout_of(env.as_query_input(ty)).is_ok_and(|layout| layout.is_zst());
-                empty || args.types().next().is_some() && args.types().all(|ty| self.numeric(env, ty))
+                    && self
+                        .tcx
+                        .layout_of(env.as_query_input(ty))
+                        .is_ok_and(|layout| layout.is_zst());
+                empty
+                    || args.types().next().is_some() && args.types().all(|ty| self.numeric(env, ty))
             }
             _ => false,
         }
@@ -170,10 +208,14 @@ impl<'tcx> Types<'tcx> {
     pub fn elements(&self, ty: Ty<'tcx>) -> usize {
         match *ty.peel_refs().kind() {
             ty::Tuple(types) if types.len() <= 16 => types.len(),
-            ty::Adt(adt, args) if matches!(self.tcx.item_name(adt.did()).as_str(), "Option" | "Poll") => {
+            ty::Adt(adt, args)
+                if matches!(self.tcx.item_name(adt.did()).as_str(), "Option" | "Poll") =>
+            {
                 args.types().next().map_or(0, |ty| self.elements(ty))
             }
-            _ => self.halves(ty).map_or(0, |(success, _)| self.elements(success)),
+            _ => self
+                .halves(ty)
+                .map_or(0, |(success, _)| self.elements(success)),
         }
     }
 
@@ -188,7 +230,10 @@ impl<'tcx> Types<'tcx> {
             ty::Adt(adt, _) if self.is_own(adt.did()) => {}
             ty::Adt(adt, args) => {
                 let name = self.tcx.item_name(adt.did());
-                let standard = matches!(self.tcx.crate_name(adt.did().krate).as_str(), "core" | "alloc" | "std");
+                let standard = matches!(
+                    self.tcx.crate_name(adt.did().krate).as_str(),
+                    "core" | "alloc" | "std"
+                );
                 match name.as_str() {
                     "Global" | "RandomState" | "PhantomData" | "Infallible" => {}
                     "String" => drop(found.insert("text".into())),
@@ -276,7 +321,10 @@ impl<'tcx> Types<'tcx> {
     }
 
     pub fn dynamic(&self, ty: Ty<'tcx>) -> String {
-        self.tcx.erase_and_anonymize_regions(ty).to_string().replace("'{erased} ", "")
+        self.tcx
+            .erase_and_anonymize_regions(ty)
+            .to_string()
+            .replace("'{erased} ", "")
     }
 
     pub fn is_code(&self, ty: Ty<'tcx>) -> bool {
@@ -288,7 +336,9 @@ impl<'tcx> Types<'tcx> {
 
     /// An adapter such as `Map<I, F>` yields what its function returns, not what it reads.
     pub fn transforms(&self, env: TypingEnv<'tcx>, ty: Ty<'tcx>) -> bool {
-        let ty::Adt(adt, args) = ty.peel_refs().kind() else { return false };
+        let ty::Adt(adt, args) = ty.peel_refs().kind() else {
+            return false;
+        };
         let unseen = |ty: Ty<'tcx>| match *ty.peel_refs().kind() {
             ty::FnDef(id, _) => !self.is_own(id),
             ty::FnPtr(..) => true,
@@ -309,7 +359,11 @@ impl<'tcx> Types<'tcx> {
             ty::Closure(_, args) => args.as_closure().sig().output().skip_binder(),
             ty::Coroutine(_, args) => args.as_coroutine().return_ty(),
             ty::FnDef(id, args) => {
-                let signature = self.tcx.fn_sig(id).instantiate(self.tcx, args.skip_binder()).skip_norm_wip();
+                let signature = self
+                    .tcx
+                    .fn_sig(id)
+                    .instantiate(self.tcx, args.skip_binder())
+                    .skip_norm_wip();
                 signature.output().skip_binder()
             }
             _ => return None,

@@ -2,7 +2,7 @@
 
 **Write the rules in Markdown. Prove what they allow.**
 
-[Quickstart](#quickstart) · [Using the library](#using-the-library) · [Examples](#examples) · [MIT](LICENSE)
+[Quickstart](#quickstart) · [Policies](policy/README.md) · [Using the library](#using-the-library) · [Examples](#examples) · [MIT](LICENSE)
 
 Provably Harmless is a Lean 4 library for executable specifications. It turns Markdown lists into authorization checks and tables into state machines. Use the same functions in your application and in your proofs.
 
@@ -99,6 +99,10 @@ Run `lake update` and `lake build ProvablyHarmless`, then `import ProvablyHarmle
 An engineer defines the vocabulary, maps each guarantee to a precise statement in Lean and supplies a proof. Reviewers can then change the rules in Markdown. Register the file as a [Lake build input](lakefile.toml) so edits trigger verification.
 
 Provably Harmless is a research prototype. It accepts a defined vocabulary, not arbitrary English. Review the mapping from words to Lean as carefully as the rules themselves. The proof covers the model. A separate implementation needs its own evidence that it follows the model.
+
+## Privacy policies and terms of service
+
+You already have a specification: what you promise your users. [Policies](policy/README.md) compiles it into statements about a Rust codebase, and Lean proves or refutes each one on every pull request.
 
 ## Examples
 

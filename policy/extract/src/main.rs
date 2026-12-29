@@ -36,7 +36,11 @@ impl Callbacks for Extract {
         tcx: TyCtxt<'tcx>,
     ) -> Compilation {
         let facts = flow::extract(tcx, &self.workspace);
-        let name = format!("{}-{:x}.json", facts.krate, tcx.stable_crate_id(rustc_hir::def_id::LOCAL_CRATE).as_u64());
+        let name = format!(
+            "{}-{:x}.json",
+            facts.krate,
+            tcx.stable_crate_id(rustc_hir::def_id::LOCAL_CRATE).as_u64()
+        );
         std::fs::write(self.out.join(name), serde_json::to_vec(&facts).unwrap())
             .expect("cannot write the extracted facts");
         Compilation::Continue
@@ -45,13 +49,20 @@ impl Callbacks for Extract {
 
 fn main() {
     let args: Vec<String> = env::args().skip(1).collect();
-    let after = |flag: &str| args.iter().position(|a| a == flag).and_then(|i| args.get(i + 1));
+    let after = |flag: &str| {
+        args.iter()
+            .position(|a| a == flag)
+            .and_then(|i| args.get(i + 1))
+    };
     let out = env::var_os("HARMLESS_OUT");
     let skip = after("--crate-name").is_none_or(|name| name.starts_with("build_script_"))
         || after("--crate-type").is_some_and(|kind| kind == "proc-macro")
         || args.iter().any(|a| a.starts_with("--print"));
     let (Some(out), false) = (out, skip) else {
-        let status = Command::new(&args[0]).args(&args[1..]).status().expect("cannot run rustc");
+        let status = Command::new(&args[0])
+            .args(&args[1..])
+            .status()
+            .expect("cannot run rustc");
         std::process::exit(status.code().unwrap_or(1));
     };
     let workspace = env::var("HARMLESS_WORKSPACE")
@@ -59,6 +70,15 @@ fn main() {
         .split(',')
         .map(str::to_owned)
         .collect();
-    rustc_driver::install_ice_hook("https://github.com/bob-collective/provably-harmless/issues", |_| ());
-    rustc_driver::compiler_entrypoint(&args, &mut Extract { out: out.into(), workspace });
+    rustc_driver::install_ice_hook(
+        "https://github.com/bob-collective/provably-harmless/issues",
+        |_| (),
+    );
+    rustc_driver::compiler_entrypoint(
+        &args,
+        &mut Extract {
+            out: out.into(),
+            workspace,
+        },
+    );
 }

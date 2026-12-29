@@ -42,12 +42,25 @@ pub struct Function {
 #[derive(Serialize)]
 #[serde(tag = "op", rename_all = "lowercase")]
 pub enum Expr {
-    Const { value: String },
-    Var { name: String },
-    Call { path: String, args: Vec<Expr> },
-    Binary { name: String, args: Vec<Expr> },
+    Const {
+        value: String,
+    },
+    Var {
+        name: String,
+    },
+    Call {
+        path: String,
+        args: Vec<Expr>,
+    },
+    Binary {
+        name: String,
+        args: Vec<Expr>,
+    },
     /// The variant a value has.
-    Variant { of: Box<Expr>, ty: String },
+    Variant {
+        of: Box<Expr>,
+        ty: String,
+    },
 }
 
 #[derive(Serialize)]

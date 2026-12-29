@@ -11,7 +11,7 @@ import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve as absolute } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { Unbound, load, lookalikes, route, state, trace, write } from './link.mjs';
+import { Unbound, load, lookalikes, route, source, state, trace, write } from './link.mjs';
 import { inventory, prompt } from './compile.mjs';
 import { markdown } from './report.mjs';
 
@@ -111,10 +111,10 @@ async function settle(program, lock, root, work, title, options) {
   const dir = join(work, 'lean');
   rmSync(dir, { recursive: true, force: true });
   mkdirSync(dir, { recursive: true });
-  const names = await write(program, claims, dir, title);
+  const { names, expand } = await write(program, claims, dir, title);
   if (!staged) await run('lake', ['build', 'ProvablyHarmless.Policy'], { cwd: library });
   const path = (await run('lake', ['env', 'printenv', 'LEAN_PATH'], { cwd: library })).trim();
-  const out = await run('lake', ['env', 'sh', '-c', 'cd "$1" && exec lean Policy.lean', 'sh', dir], { cwd: library, env: { ...process.env, LEAN_PATH: path } });
+  const out = await run('lake', ['env', 'sh', '-c', 'cd "$1" && exec lean -M "$2" Policy.lean', 'sh', dir, process.env.HARMLESS_LEAN_MB ?? '24000'], { cwd: library, env: { ...process.env, LEAN_NUM_THREADS: '8', LEAN_PATH: path } });
   const answers = out.split('\n').filter((line) => line.startsWith('{"'));
   const calls = new Map(program.calls.map((c) => [program.names[c.node].slice(1), c.at]));
   return claims.map((claim) => {
@@ -124,11 +124,17 @@ async function settle(program, lock, root, work, title, options) {
     }
     for (const answer of mine) {
       answer.sinks = answer.sinks?.map((n) => calls.get(program.names[names[n]].slice(1)));
-      answer.paths = answer.paths?.map(({ places }) => trace(program, names, places, root));
+      answer.paths = answer.paths?.map(({ places }, i) => {
+        const found = trace(program, expand.never(places.map((n) => names[n])), root);
+        // The data can enter the program in the very call that sends it.
+        const at = answer.sinks[i];
+        if (found.steps.at(-1)?.at !== at) found.steps.push({ at, why: 0, code: source(root, at) });
+        return found;
+      });
       if (claim.kind === 'rule' && answer.path) {
-        const taken = new Set(answer.path.map((n) => names[n]));
-        answer.avoids = [...claim.decided].every((block) => !taken.has(block));
-        answer.route = route(program, names, answer.path);
+        const taken = answer.path.map((n) => names[n]);
+        answer.avoids = !taken.some((block) => claim.decided.has(block));
+        answer.route = route(program, expand.rule(taken, true));
         delete answer.path;
       }
     }

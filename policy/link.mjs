@@ -282,7 +282,7 @@ export function state(program, lock, { drafting = false } = {}) {
       checkFormula(allow, Object.keys(inputs));
       const action_ = [...new Set(action.flatMap((p) => resolve(program, p, 'step')))];
       const flags = Object.keys(inputs).filter((name) => inputs[name].is || (new RegExp(`\\b${name}\\b`).test(used) && !new RegExp(`\\b${name}\\b(?! = 1\\b)`).test(used)));
-      claims.push({ promise, kind: 'rule', entry: entries[0].entry, to: action_, questions, tests, decided, inputs: Object.keys(inputs), units: Object.fromEntries(Object.entries(inputs).map(([name, i]) => [name, i.unit])), flags, allow: binary(allow, flags) });
+      claims.push({ promise, kind: 'rule', at: entries[0].at, entry: entries[0].entry, to: action_, questions, tests, decided, inputs: Object.keys(inputs), units: Object.fromEntries(Object.entries(inputs).map(([name, i]) => [name, i.unit])), flags, allow: binary(allow, flags) });
     } else if (promise.covers) {
       const { items, constant, separator } = promise.covers;
       const value = program.constants.get(constant);
@@ -334,6 +334,52 @@ const distance = [0, 1, 24, 48, 96, 48];
 
 const quote = (s) => s.replaceAll('-/', '- /').replaceAll('/-', '/ -');
 
+/**
+ * Folds every place with a single way in into the place before it. Whatever reaches one reaches the
+ * other, so no answer changes, and the graph shrinks to about a third.
+ */
+export function contract(edges, fixed) {
+  const before = new Map();
+  for (const edge of edges) if (edge[0] !== edge[1]) before.set(edge[1], before.has(edge[1]) ? null : edge);
+  const folded = (n) => !fixed.has(n) && Boolean(before.get(n));
+  const roots = new Map();
+  const root = (n) => {
+    const way = new Set();
+    let at = n, length = 0;
+    while (folded(at) && !roots.has(at)) {
+      way.add(at);
+      at = before.get(at)[0];
+      // A ring that nothing leads into has to stay open somewhere.
+      if (way.has(at)) {
+        fixed.add(at);
+        return root(n);
+      }
+    }
+    [at, length] = roots.get(at) ?? [at, 0];
+    for (const place of [...way].reverse()) roots.set(place, [at, (length += distance[before.get(place)[2]] + 1)]);
+    return [at, length];
+  };
+  // Rings are only found on the way, so settle every place before keeping any edge.
+  for (const [a] of edges) root(a);
+  const kept = new Map();
+  for (const [a, b, why] of edges) {
+    if (folded(b)) continue;
+    const [from, length] = root(a);
+    const cost = length + distance[why], key = `${from},${b}`;
+    if (from !== b && !(kept.get(key)?.[2] <= cost)) kept.set(key, [from, b, cost, a]);
+  }
+  /** The way from one place to the next, with everything that was folded. */
+  const expand = (path) => path.flatMap((b, i) => {
+    if (i === 0) return [b];
+    const way = [b], edge = kept.get(`${path[i - 1]},${b}`);
+    // The answer to a question is a step of its own.
+    if (!edge) return way;
+    for (let at = edge[3]; at !== path[i - 1]; at = before.get(at)[0]) way.unshift(at);
+    return way;
+  });
+  return { edges: [...kept.values()], expand };
+}
+
 /** Writes the graphs and the Lean file. Returns what is needed to read the answers. */
 export async function write(program, claims, dir, title) {
   const decided = new Set(claims.flatMap((c) => [...(c.decided ?? [])]));
@@ -343,12 +389,15 @@ export async function write(program, claims, dir, title) {
     if (n === undefined) number.set(node, (n = names.push(node) - 1));
     return n;
   };
-  const graph = async (file, edges) => {
+  const graph = async (file, all, fixed) => {
+    const { edges, expand } = contract(all, fixed);
+    // Neighbouring numbers for the places of one function keep the rows small.
+    for (const [a, b] of edges) id(a), id(b);
     const rows = new Map();
-    for (const [a, b, why] of edges) {
+    for (const [a, b, cost] of edges) {
       const from = id(a), to = id(b), row = from >> 6;
       if (!rows.has(row)) rows.set(row, [row << 6]);
-      rows.get(row).push(from & 63, to, distance[why]);
+      rows.get(row).push(from & 63, to, cost);
     }
     const out = createWriteStream(join(dir, file));
     for (const row of [...rows.keys()].sort((a, b) => a - b)) {
@@ -356,9 +405,8 @@ export async function write(program, claims, dir, title) {
     }
     out.end();
     await once(out, 'finish');
+    return expand;
   };
-  // Neighbouring numbers for the places of one function keep the rows small.
-  for (const [a, b] of program.flows) id(a), id(b);
   // Each kind of data starts in one place that leads to all its sources, so that Lean reads the list once.
   const origins = new Map();
   for (const c of claims) {
@@ -367,9 +415,15 @@ export async function write(program, claims, dir, title) {
     if (!origins.has(key)) origins.set(key, { place: `the ${c.data}`, from: c.from });
     c.origin = origins.get(key).place;
   }
-  await graph('flows.txt', [...program.flows, ...[...origins.values()].flatMap(({ place, from }) => from.map((to) => [place, to, 0]))]);
-  const ordinary = program.steps.filter(([a]) => !decided.has(a)).map(([a, b]) => [a, b, 0]);
-  await graph('steps.txt', ordinary);
+  const flows = [...program.flows, ...[...origins.values()].flatMap(({ place, from }) => from.map((to) => [place, to, 0]))];
+  const ends = claims.flatMap((c) => (c.kind === 'never' ? [c.origin, ...c.to] : []));
+  const steps = program.steps.filter(([a]) => !decided.has(a)).map(([a, b]) => [a, b, 0]);
+  const ends_ = claims.flatMap((c) => (c.kind === 'rule' ? [c.entry, ...c.to] : []));
+  const branched = program.steps.filter(([a]) => decided.has(a)).flat();
+  const expand = {
+    never: await graph('flows.txt', flows, new Set(ends)),
+    rule: await graph('steps.txt', steps, new Set([...ends_, ...branched])),
+  };
   const lines = ['import ProvablyHarmless.Policy', '', `/-! ${quote(title)} -/`, '', 'open ProvablyHarmless.Policy', '', 'set_option maxRecDepth 100000', ''];
   if (claims.some((c) => c.kind === 'never')) lines.push('#graph flows from "flows.txt"');
   if (claims.some((c) => c.kind === 'rule')) lines.push('#graph steps from "steps.txt"');
@@ -400,12 +454,11 @@ export async function write(program, claims, dir, title) {
   const out = createWriteStream(join(dir, 'Policy.lean'));
   out.end(lines.join('\n') + '\n');
   await once(out, 'finish');
-  return names;
+  return { names, expand };
 }
 
 /** Where each step of a path happens, and whether the path is concrete enough to call a counterexample. */
-export function trace(program, names, path, root) {
-  const nodes = path.map((n) => names[n]);
+export function trace(program, nodes, root) {
   const wanted = new Set(nodes.slice(1).map((n, i) => `${nodes[i]},${n}`));
   const at = new Map();
   for (const [a, b, why, line] of program.flows) {
@@ -439,8 +492,8 @@ export function source(root, at) {
 
 
 /** The calls on a way through the program, to show how it avoids a condition. */
-export function route(program, names, path) {
+export function route(program, nodes) {
   const calls = new Map();
   for (const c of program.calls) if (!/^(core|alloc|std|tracing|tracing_core|log)::/.test(c.callee)) calls.set(c.block, `${c.callee} at ${c.at}`);
-  return path.map((n) => calls.get(names[n])).filter(Boolean);
+  return nodes.map((n) => calls.get(n)).filter(Boolean);
 }

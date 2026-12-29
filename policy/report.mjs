@@ -9,6 +9,7 @@ const verdicts = {
 
 const cut = (s, n) => (s.length > n ? `${s.slice(0, n - 1).trimEnd()}…` : s);
 const cell = (s) => s.replaceAll('|', '\\|').replaceAll('\n', ' ');
+const named = (s) => (/^[A-Z]/.test(s) ? s : `the ${s}`);
 const quantity = (n) => n.toLocaleString('en-US');
 
 function flow(claim) {
@@ -16,7 +17,7 @@ function flow(claim) {
   if (answer.verdict !== 'refuted') return [];
   const clear = answer.paths.filter((p) => p.clear);
   const shown = clear.length ? clear : answer.paths.slice(0, 1);
-  const out = ['', `**The ${claim.data} reaches ${claim.recipient}** in ${clear.length || `up to ${answer.sinks.length}`} place${(clear.length || answer.sinks.length) === 1 ? '' : 's'}${clear.length ? '' : ', if every approximation along the way is real'}:`, ''];
+  const out = ['', `**The ${claim.data} reaches ${named(claim.recipient)}** in ${clear.length || `up to ${answer.sinks.length}`} place${(clear.length || answer.sinks.length) === 1 ? '' : 's'}${clear.length ? '' : ', if every approximation along the way is real'}:`, ''];
   for (const { steps } of shown.slice(0, 12)) out.push(`- \`${steps.at(-1).at}\` \`${cut(steps.at(-1).code.replaceAll('`', "'"), 110)}\``);
   if (shown.length > 12) out.push(`- and ${shown.length - 12} more`);
   out.push('', '<details><summary>One path, step by step</summary>', '', '```');
@@ -65,16 +66,18 @@ function rule(claim) {
   return out;
 }
 
-export function markdown({ problems, results, size }) {
+export function markdown({ problems, results, worse = [], size }) {
+  const fresh = new Set(worse.map((r) => r.promise.id));
+  const label = (r) => (fresh.has(r.promise.id) ? `${verdicts[r.verdict][0]} Now ${verdicts[r.verdict][1].toLowerCase()}` : verdicts[r.verdict].join(' '));
   const count = (v) => results.filter((r) => r.verdict === v).length;
   const summary = [`${count('proved')} proved`, `${count('broken')} broken`, `${count('open')} not proved`, `${count('found')} disclosed flows confirmed`];
   const out = [`# What the policies promise, checked against the code`, '', `${summary.join(', ')}. Lean checked each answer against ${quantity(size.flows)} ways a value can move and ${quantity(size.steps)} ways the program can proceed.`];
   if (problems.length) out.push('', '## Needs attention', '', ...problems.map((p) => `- ${p}`));
   out.push('', '| | The policy says | What we checked |', '| --- | --- | --- |');
-  const sorted = ['missing', 'broken', 'open', 'proved', 'found'].flatMap((v) => results.filter((r) => r.verdict === v));
-  for (const r of sorted) out.push(`| ${verdicts[r.verdict].join(' ')} | “${cell(cut(r.promise.says, 180))}” | ${cell(r.promise.reads)} |`);
+  const sorted = ['missing', 'broken', 'open', 'proved', 'found'].flatMap((v) => results.filter((r) => r.verdict === v)).sort((a, b) => fresh.has(b.promise.id) - fresh.has(a.promise.id));
+  for (const r of sorted) out.push(`| ${label(r)} | “${cell(cut(r.promise.says, 180))}” | ${cell(r.promise.reads)} |`);
   for (const r of sorted.filter((r) => !['proved', 'found'].includes(r.verdict))) {
-    out.push('', `## ${verdicts[r.verdict][1]}: ${r.promise.reads}`, '', `> ${r.promise.says}`);
+    out.push('', `## ${label(r).replace(/^\S+ /, '')}: ${r.promise.reads}`, '', `> ${r.promise.says}`);
     for (const claim of r.claims) {
       if (claim.kind === 'never') out.push(...flow(claim));
       if (claim.kind === 'rule') out.push(...rule(claim));
@@ -92,11 +95,12 @@ export function annotations({ results }) {
     const title = cut(r.promise.reads, 250);
     const message = cut(`The policy says: “${r.promise.says}”`, 4000);
     for (const claim of r.claims) {
-      const spots = claim.kind === 'never' ? (claim.answers[0].paths ?? []).filter((p) => p.clear).map((p) => p.steps.at(-1).at) : (claim.questions ?? []).map((q) => q.at);
+      const spots = claim.kind === 'never' ? (claim.answers[0].paths ?? []).filter((p) => p.clear).map((p) => p.steps.at(-1).at) : [claim.at].filter(Boolean);
+      const example = claim.answers.flatMap((a) => (a.verdict === 'refuted' && a.cases ? [`${a.claim.endsWith('onlyIf') ? 'The code goes ahead with' : 'The code refuses'}: ${plain(claim, a.cases[0])}.`] : []));
       for (const at of spots) {
         const cutAt = at.lastIndexOf(':');
         const line = Number(at.slice(cutAt + 1));
-        out.push({ path: at.slice(0, cutAt), start_line: line, end_line: line, annotation_level: 'warning', title, message });
+        out.push({ path: at.slice(0, cutAt), start_line: line, end_line: line, annotation_level: 'warning', title, message: [message, ...example].join('\n') });
       }
     }
   }

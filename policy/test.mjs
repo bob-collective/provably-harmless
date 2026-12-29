@@ -8,9 +8,10 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { after, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { review, serve } from './app.mjs';
+import { contain, review, serve } from './app.mjs';
 import { weakened } from './github.mjs';
 import { check, sentences } from './harmless.mjs';
+import { contract } from './link.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const scratch = mkdtempSync(join(tmpdir(), 'harmless-test-'));
@@ -94,6 +95,32 @@ test('every way out in the zoo is found, and nothing else is', async () => {
   assert.deepEqual(wrong, []);
 });
 
+test('folding a graph never changes what leads to what', () => {
+  let seed = 7;
+  const random = (n) => (seed = (seed * 48271) % 2147483647) % n;
+  const reach = (edges, from) => {
+    const seen = new Set([from]);
+    for (const at of seen) for (const [a, b] of edges) if (a === at) seen.add(b);
+    return seen;
+  };
+  for (let round = 0; round < 3000; round++) {
+    const size = 2 + random(9);
+    const edges = Array.from({ length: random(16) }, () => [random(size), random(size), random(6)]);
+    const fixed = new Set(Array.from({ length: 1 + random(3) }, () => random(size)));
+    const ends = [...fixed];
+    const { edges: folded, expand } = contract(edges, fixed);
+    for (const a of ends) {
+      const [before, after] = [reach(edges, a), reach(folded, a)];
+      for (const b of ends) assert.equal(after.has(b), before.has(b), JSON.stringify({ edges, ends, a, b }));
+    }
+    // An unfolded step is a real walk through the original graph.
+    for (const [a, b] of folded) {
+      const walk = expand([a, b]);
+      for (let i = 1; i < walk.length; i++) assert.ok(edges.some(([x, y]) => x === walk[i - 1] && y === walk[i]));
+    }
+  }
+});
+
 test('policy text survives Markdown, HTML and templates', () => {
   const expected = ['Your data', 'We log your IP address.', 'We keep it for 30 days.'];
   assert.deepEqual(sentences('# Your data\n\nWe log your **IP address**. We keep it\nfor 30 days.\n'), expected);
@@ -138,7 +165,8 @@ test('the App checks a pull request and reports what broke, next to the code', a
     });
   });
   await new Promise((ready) => github.listen(0, '127.0.0.1', ready));
-  const contained = async (dir, stage) => {
+  // With HARMLESS_DOCKER=1 the stages run in the image, as they do on a server.
+  const contained = process.env.HARMLESS_DOCKER ? contain : async (dir, stage) => {
     const { status, stderr } = spawnSync(process.execPath, [join(here, 'harmless.mjs'), stage, join(dir, 'repo')], { env: { ...process.env, HARMLESS_WORK: join(dir, 'work'), HARMLESS_STAGED: '1' }, encoding: 'utf8' });
     assert.ok(status === 0 || (stage === 'check' && status === 1), stderr);
   };
